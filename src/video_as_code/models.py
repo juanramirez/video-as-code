@@ -31,6 +31,9 @@ class YouTubeSpec:
     channel: Optional[str] = None
     category: str = "22"  # People & Blogs
     made_for_kids: bool = False
+    # `thumbnail:`: a picture (relative to the YAML), or `{at: time}`, a frame of the video
+    thumbnail: Optional[str] = None
+    thumbnail_at: Optional[float] = None
 
 
 @dataclass

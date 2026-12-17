@@ -56,6 +56,7 @@ from .models import (
     VALID_TRACK_TYPES,
     WipeTransitionSpec,
 )
+from . import timecode
 from .timecode import FrameRate, resolve_fps
 
 RESERVED_TOP_LEVEL_KEYS = {
@@ -368,7 +369,7 @@ def _parse_project(data: dict, errors: list[str]) -> ProjectSpec:
 
 
 YOUTUBE_PRIVACY = ("private", "unlisted", "public")
-_YOUTUBE_KEYS = ("title", "description", "privacy", "playlists", "tags", "channel", "category", "made_for_kids")
+_YOUTUBE_KEYS = ("title", "description", "privacy", "playlists", "tags", "channel", "category", "made_for_kids", "thumbnail")
 
 
 def _parse_publish(value: Any, project_title: str, errors: list[str]) -> Optional[YouTubeSpec]:
@@ -418,7 +419,21 @@ def _parse_publish(value: Any, project_title: str, errors: list[str]) -> Optiona
     title = text("title", project_title) or project_title
     if len(title) > 100:
         bad("title", "at most 100 characters", title)
+    thumbnail, thumbnail_at = yt.get("thumbnail"), None
+    if isinstance(thumbnail, dict):
+        at, thumbnail = thumbnail, None
+        try:
+            if set(at) != {"at"} or isinstance(at["at"], bool):
+                raise ValueError
+            thumbnail_at = timecode.parse_clock(str(at["at"]))
+        except ValueError:
+            bad("thumbnail", "a picture's path, or {at: time}", at)
+    elif thumbnail is not None and (not isinstance(thumbnail, str) or not thumbnail):
+        bad("thumbnail", "a picture's path, or {at: time}", thumbnail)
+        thumbnail = None
     return YouTubeSpec(
+        thumbnail=thumbnail,
+        thumbnail_at=thumbnail_at,
         title=title,
         description=text("description", "") or "",
         privacy=privacy,

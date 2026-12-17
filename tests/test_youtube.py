@@ -3,6 +3,8 @@ YouTube API (youtube._http replaced): nothing here touches YouTube."""
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import time
 import urllib.parse
 import urllib.request
@@ -32,6 +34,8 @@ class FakeYouTube:
         self.playlist_items: set[tuple[str, str]] = set()
         self.tokens: list[dict] = []
         self.privacy: dict[str, str] = {}
+        self.thumbnails: list[tuple[str, str, bytes]] = []
+        self.thumbnail_status = 200
 
     def __call__(self, method, url, headers=None, body=None):
         parsed = urllib.parse.urlparse(url)
@@ -45,6 +49,11 @@ class FakeYouTube:
                                         "refresh_token": "refresh"}).encode()
         if path == "channels":
             return 200, {}, json.dumps({"items": [{"id": self.channel, "snippet": {"title": "My channel"}}]}).encode()
+        if path == "set" and "thumbnails" in parsed.path:
+            if self.thumbnail_status != 200:
+                return self.thumbnail_status, {}, json.dumps({"error": {"message": "not allowed"}}).encode()
+            self.thumbnails.append((query["videoId"], headers["Content-Type"], body))
+            return 200, {}, b"{}"
         if method == "POST" and parsed.netloc == "www.googleapis.com" and "upload" in parsed.path:
             self.uploads.append(json.loads(body))
             return 200, {"Location": f"https://upload.example/session{len(self.uploads)}"}, b""
@@ -255,3 +264,67 @@ def test_with_no_terminal_to_ask_in_nothing_is_uploaded(tmp_path: Path, yt: Fake
     said = []
     assert youtube.publish(SPEC, _video(tmp_path), tmp_path, said.append, ask=no_terminal) is None
     assert not yt.uploads and "--yes" in said[-1]
+
+
+# --- the thumbnail ------------------------------------------------------------
+
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not available")
+
+
+def _clip(path: Path, seconds: int = 3) -> Path:
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=duration={seconds}:size=320x240:rate=10",
+                    "-pix_fmt", "yuv420p", str(path)], check=True)
+    return path
+
+
+def _with(**changes) -> YouTubeSpec:
+    return YouTubeSpec(**{**SPEC.__dict__, **changes})
+
+
+@needs_ffmpeg
+def test_a_frame_of_the_video_becomes_its_thumbnail(tmp_path: Path, yt: FakeYouTube):
+    said = []
+    youtube.publish(_with(thumbnail_at=1.5), _clip(tmp_path / "v.mp4"), tmp_path, said.append, yes=True)
+    [(video_id, content_type, body)] = yt.thumbnails
+    assert video_id == "vid1" and content_type == "image/jpeg" and body[:2] == b"\xff\xd8"
+    assert any("1.5" in line for line in said)
+
+
+@needs_ffmpeg
+def test_a_picture_next_to_the_yaml_becomes_the_thumbnail_and_is_set_again_on_update(tmp_path: Path, yt: FakeYouTube):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=red:size=64x36", "-frames:v", "1",
+                    str(tmp_path / "cover.png")], check=True)
+    spec = _with(thumbnail="cover.png")
+    _publish(tmp_path, spec)
+    _publish(tmp_path, spec)
+    assert [t[0] for t in yt.thumbnails] == ["vid1", "vid1"]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("changes", [{"thumbnail": "nope.png"}, {"thumbnail_at": 30.0}])
+def test_a_thumbnail_that_cannot_be_made_stops_before_anything_is_uploaded(tmp_path: Path, yt: FakeYouTube, changes):
+    with pytest.raises(youtube.YouTubeError, match="thumbnail"):
+        youtube.publish(_with(**changes), _clip(tmp_path / "v.mp4"), tmp_path, lambda text: None, yes=True)
+    assert yt.calls == []
+
+
+@needs_ffmpeg
+def test_a_refused_thumbnail_leaves_the_upload_done(tmp_path: Path, yt: FakeYouTube):
+    yt.thumbnail_status = 403  # a channel not verified by phone
+    said = []
+    assert youtube.publish(_with(thumbnail_at=0.0), _clip(tmp_path / "v.mp4"), tmp_path, said.append, yes=True) == "vid1"
+    assert youtube.read_lock(tmp_path)["video_id"] == "vid1" and yt.playlist_items == {("PLwc", "vid1")}
+    assert any("youtube.com/verify" in line for line in said)
+
+
+@pytest.mark.parametrize("value, expected", [("cover.jpg", ("cover.jpg", None)), ("{at: 12.5}", (None, 12.5)),
+                                             ("{at: '1:20'}", (None, 80.0))])
+def test_the_thumbnail_is_read_from_the_yaml(tmp_path: Path, value, expected):
+    spec = load_yaml(_project(tmp_path, f", publish: {{youtube: {{thumbnail: {value}}}}}")).project.youtube
+    assert (spec.thumbnail, spec.thumbnail_at) == expected
+
+
+@pytest.mark.parametrize("value", ["5", "{at: soon}", "{at: -1}", "{when: 3}", "{at: 1, x: 2}"])
+def test_a_wrong_thumbnail_is_rejected(tmp_path: Path, value):
+    with pytest.raises(ValidationErrors, match="thumbnail"):
+        load_yaml(_project(tmp_path, f", publish: {{youtube: {{thumbnail: {value}}}}}"))

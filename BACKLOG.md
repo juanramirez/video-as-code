@@ -420,8 +420,8 @@ long chain of crossfades, previewed at 480x270 on a 4-core laptop with
 ## Asked for, not started (2026-11-06)
 
 - **`video-as-code publish`, second step**: the upload itself is done
-  (`project.publish.youtube`, README); still to do: `thumbnail` (a file,
-  or a frame of the video, `{at: 12.5}`), `chapters: true` (the
+  (`project.publish.youtube`, README); `thumbnail` is done too;
+  still to do: `chapters: true` (the
   description gets the YAML's guides as YouTube chapters - the first at
   0:00, each at least 10 s), and `description` as a template (the date,
   the song and its link).

@@ -802,6 +802,35 @@
      "type": "boolean",
      "description": "Whether it's made for kids, as YouTube asks of every video.\n\nDefault: `false`",
      "markdownDescription": "Whether it's made for kids, as YouTube asks of every video.\n\nDefault: `false`"
+    },
+    "thumbnail": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "object",
+       "required": [
+        "at"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "at": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "string"
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "description": "A picture (relative to the YAML), or `{at: 12.5}` (or `{at: \"1:20\"}`), that frame of the video being published. Set on every `publish`. YouTube only takes it from a channel verified by phone; if it refuses, the video stays up and `publish` says so. Needs `ffmpeg`.\n\nDefault: YouTube picks one",
+     "markdownDescription": "A picture (relative to the YAML), or `{at: 12.5}` (or `{at: \"1:20\"}`), that frame of the video being published. Set on every `publish`. YouTube only takes it from a channel verified by phone; if it refuses, the video stays up and `publish` says so. Needs `ffmpeg`.\n\nDefault: YouTube picks one"
     }
    },
    "additionalProperties": false

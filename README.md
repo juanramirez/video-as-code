@@ -571,6 +571,7 @@ project:
       privacy: unlisted               # private (the default), unlisted or public
       playlists: [PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
       tags: [navidad]
+      thumbnail: {at: 12.5}             # or a picture: cover.jpg
       channel: UCxxxxxxxxxxxxxxxxxxxxxx  # optional: checked against the account
 ```
 

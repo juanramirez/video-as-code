@@ -260,6 +260,8 @@ def build(reference: str) -> dict:
         "channel": STRING,
         "category": {"anyOf": [_number(1, integer=True), STRING]},
         "made_for_kids": BOOL,
+        "thumbnail": {"anyOf": [STRING, {"type": "object", "required": ["at"], "additionalProperties": False,
+                                         "properties": {"at": {"anyOf": [_number(0), STRING]}}}]},
     }, docs.get("`project.publish.youtube:`", {}))
     definitions["publish"] = _object({"youtube": _ref("youtube")}, {"youtube": "What `publish` uploads to YouTube."})
     project_docs = dict(docs.get("`project:`", {}))
