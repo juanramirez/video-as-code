@@ -27,7 +27,10 @@ import hashlib
 import http.server
 import json
 import os
+import re
 import secrets
+import subprocess
+import tempfile
 import threading
 import time
 import urllib.error
@@ -35,6 +38,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from dataclasses import dataclass, field
+from dataclasses import replace as replace_fields
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -42,7 +46,7 @@ import yaml
 
 from .errors import KdenliveAsCodeError
 from .i18n import msg
-from .models import YouTubeSpec
+from .models import DESCRIPTION_FIELD, YouTubeSpec
 
 LOCK_NAME = "publish.lock.yaml"
 CLIENT_ENV = "VIDEO_AS_CODE_YOUTUBE_CLIENT"
@@ -50,6 +54,8 @@ SCOPES = "https://www.googleapis.com/auth/youtube"
 API = "https://www.googleapis.com/youtube/v3"
 UPLOAD_API = "https://www.googleapis.com/upload/youtube/v3/videos"
 CHUNK = 8 * 1024 * 1024  # (a multiple of 256 KiB, as resumable uploads want)
+THUMBNAIL_API = "https://www.googleapis.com/upload/youtube/v3/thumbnails/set"
+VERIFY_URL = "https://www.youtube.com/verify"
 STUDIO_URL = "https://studio.youtube.com/video/{id}/edit"
 CLOUD_CREDENTIALS_URL = "https://console.cloud.google.com/apis/credentials"
 
@@ -257,6 +263,13 @@ class Api:
                 if status != 308 or not piece:
                     raise YouTubeError(msg("youtube.api_failed", what="upload", status=status, error=_error_text(reply)))
 
+    def set_thumbnail(self, video_id: str, picture: bytes) -> None:
+        url = f"{THUMBNAIL_API}?{urllib.parse.urlencode({'videoId': video_id, 'uploadType': 'media'})}"
+        status, _, reply = _http("POST", url, {"Authorization": f"Bearer {self.token}", "Content-Type": "image/jpeg"}, picture)
+        self.calls.append("POST thumbnails")
+        if status >= 300:
+            raise YouTubeError(msg("youtube.api_failed", what="thumbnail", status=status, error=_error_text(reply)))
+
     def privacy_of(self, video_id: str) -> Optional[str]:
         items = self.call("GET", "videos", {"part": "status", "id": video_id}).get("items") or []
         return items[0]["status"]["privacyStatus"] if items else None
@@ -276,6 +289,56 @@ def _resource(spec: YouTubeSpec) -> dict:
     if spec.tags:
         snippet["tags"] = list(spec.tags)
     return {"snippet": snippet, "status": {"privacyStatus": spec.privacy, "selfDeclaredMadeForKids": spec.made_for_kids}}
+
+
+# --- the thumbnail -------------------------------------------------------------
+
+
+def thumbnail_jpeg(spec: YouTubeSpec, video: Path, project_dir: Path) -> Optional[bytes]:
+    """The thumbnail as YouTube takes it (a JPEG at most 1280 wide, well
+    under its 2 MB), from the picture or the frame the YAML asks for; None
+    if it asks for none."""
+    if spec.thumbnail is None and spec.thumbnail_at is None:
+        return None
+    if spec.thumbnail is None:
+        source, seek, what = video, ["-ss", str(spec.thumbnail_at)], f"{video} @ {spec.thumbnail_at}"
+    else:
+        source = project_dir / Path(spec.thumbnail).expanduser()
+        seek, what = [], str(source)
+        if not source.is_file():
+            raise YouTubeError(msg("youtube.thumbnail_failed", what=what, error=msg("youtube.thumbnail_missing")))
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "thumbnail.jpg"
+        try:
+            done = subprocess.run(["ffmpeg", "-v", "error", "-y", *seek, "-i", str(source), "-frames:v", "1",
+                                   "-vf", "scale='min(1280,iw)':-2", "-q:v", "3", str(out)],
+                                  capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise YouTubeError(msg("youtube.thumbnail_failed", what=what, error=exc)) from exc
+        if done.returncode != 0 or not out.is_file() or not out.stat().st_size:
+            raise YouTubeError(msg("youtube.thumbnail_failed", what=what,
+                                   error=done.stderr.strip()[-300:] or msg("youtube.thumbnail_no_frame")))
+        return out.read_bytes()
+
+
+# --- the description ------------------------------------------------------------
+
+
+def describe(spec: YouTubeSpec, published: Optional[str]) -> str:
+    """`description` with its {names} filled in ({{ and }} stand for the
+    braces themselves). The date is the day the video went up (`published`,
+    from the lock), today before that - so updating it doesn't change it."""
+    day = time.strptime(published[:10], "%Y-%m-%d") if published else time.localtime()
+    values = {"title": spec.title, "date": time.strftime(msg("youtube.date_format"), day),
+              "year": time.strftime("%Y", day), "song": spec.song_title, "song_url": spec.song_url}
+
+    def fill(found: "re.Match[str]") -> str:
+        name = found[1]
+        if name is None:
+            return found[0][0]
+        return values.get(name) or found[0]
+
+    return re.sub(DESCRIPTION_FIELD, fill, spec.description)
 
 
 # --- publishing ---------------------------------------------------------------
@@ -343,6 +406,16 @@ def publish(
                mb=round(step.size / 2**20), id=step.video_id))
     for playlist in spec.playlists:
         report(msg("youtube.plan_playlist", playlist=playlist))
+    picture = thumbnail_jpeg(spec, video, project_dir)  # (now: a wrong one stops before signing in or uploading)
+    if spec.thumbnail is not None:
+        report(msg("youtube.plan_thumbnail", what=spec.thumbnail))
+    elif spec.thumbnail_at is not None:
+        report(msg("youtube.plan_thumbnail_at", at=f"{spec.thumbnail_at:g}"))
+    # (--replace is a new video, with its own day)
+    published = read_lock(project_dir).get("published") if step.action == "update" else None
+    if spec.description:
+        spec = replace_fields(spec, description=describe(spec, published))
+        report(msg("youtube.plan_description", description=spec.description))
     if dry_run:
         return None
     api = Api(access_token(report, open_browser))
@@ -377,7 +450,12 @@ def publish(
         if step.action == "replace":
             report(msg("youtube.replaced", old=step.video_id))
     _write_lock(project_dir, {"video_id": video_id, "channel": channel_id, "size": step.size, "sha256": step.sha256,
-                              "published": time.strftime("%Y-%m-%dT%H:%M:%S")})
+                              "published": published or time.strftime("%Y-%m-%dT%H:%M:%S")})
+    if picture is not None:
+        try:
+            api.set_thumbnail(video_id, picture)
+        except YouTubeError as exc:  # (the video is up: say so and go on)
+            report(msg("youtube.thumbnail_refused", error=exc, url=VERIFY_URL))
     for playlist in spec.playlists:
         if not api.in_playlist(playlist, video_id):
             api.call("POST", "playlistItems", {"part": "snippet"},

@@ -68,13 +68,15 @@ What `video-as-code publish project.yaml video.mp4` uploads to YouTube (see READ
 | Key | Default | Meaning |
 |---|---|---|
 | `title` | the project's `title` | The video's title on YouTube (at most 100 characters). |
-| `description` | - | Its description. |
+| `description` | - | Its description, a template: `{title}`, `{date}` (the day it was uploaded, kept on later updates), `{year}`, `{song}` and `{song_url}` (from `song:`) are filled in; `{{` and `}}` are literal braces. An unknown `{name}` is an error. `--dry-run` shows it filled in. |
+| `song` | - | `{title: ..., url: ...}`, what `{song}` and `{song_url}` say. |
 | `privacy` | `private` | `private`, `unlisted` or `public`. Uploads from an API project Google hasn't audited stay private whatever this says: `publish` tells you, and how to change it by hand. |
 | `playlists` | - | Playlist ids (`PL...`) to add it to. |
 | `tags` | - | Its tags. |
 | `channel` | - | The channel id (`UC...`) it must go to: checked against the signed-in account, so nothing goes to the wrong one. |
 | `category` | `22` | YouTube's category number (`22` People & Blogs, `10` Music, `19` Travel & Events...). |
 | `made_for_kids` | `false` | Whether it's made for kids, as YouTube asks of every video. |
+| `thumbnail` | YouTube picks one | A picture (relative to the YAML), or `{at: 12.5}` (or `{at: "1:20"}`), that frame of the video being published. Set on every `publish`. YouTube only takes it from a channel verified by phone; if it refuses, the video stays up and `publish` says so. Needs `ffmpeg`. |
 
 ## `bin:`
 

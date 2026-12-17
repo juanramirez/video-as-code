@@ -567,10 +567,12 @@ project:
   height: 1080
   publish:
     youtube:
-      description: "The year in pictures"
+      description: "The year in pictures. Music: {song} {song_url}"
+      song: {title: "Winter Wonderland", url: "https://youtu.be/xxxxxxxxxxx"}
       privacy: unlisted               # private (the default), unlisted or public
       playlists: [PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
       tags: [navidad]
+      thumbnail: {at: 12.5}             # or a picture: cover.jpg
       channel: UCxxxxxxxxxxxxxxxxxxxxxx  # optional: checked against the account
 ```
 
