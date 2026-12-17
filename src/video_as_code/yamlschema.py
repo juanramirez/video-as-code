@@ -260,6 +260,8 @@ def build(reference: str) -> dict:
         "channel": STRING,
         "category": {"anyOf": [_number(1, integer=True), STRING]},
         "made_for_kids": BOOL,
+        "song": {"type": "object", "additionalProperties": False, "minProperties": 1,
+                 "properties": {"title": STRING, "url": STRING}},
         "thumbnail": {"anyOf": [STRING, {"type": "object", "required": ["at"], "additionalProperties": False,
                                          "properties": {"at": {"anyOf": [_number(0), STRING]}}}]},
     }, docs.get("`project.publish.youtube:`", {}))

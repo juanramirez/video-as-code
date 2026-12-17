@@ -738,8 +738,8 @@
     },
     "description": {
      "type": "string",
-     "description": "Its description.",
-     "markdownDescription": "Its description."
+     "description": "Its description, a template: `{title}`, `{date}` (the day it was uploaded, kept on later updates), `{year}`, `{song}` and `{song_url}` (from `song:`) are filled in; `{{` and `}}` are literal braces. An unknown `{name}` is an error. `--dry-run` shows it filled in.",
+     "markdownDescription": "Its description, a template: `{title}`, `{date}` (the day it was uploaded, kept on later updates), `{year}`, `{song}` and `{song_url}` (from `song:`) are filled in; `{{` and `}}` are literal braces. An unknown `{name}` is an error. `--dry-run` shows it filled in."
     },
     "privacy": {
      "enum": [
@@ -802,6 +802,21 @@
      "type": "boolean",
      "description": "Whether it's made for kids, as YouTube asks of every video.\n\nDefault: `false`",
      "markdownDescription": "Whether it's made for kids, as YouTube asks of every video.\n\nDefault: `false`"
+    },
+    "song": {
+     "type": "object",
+     "additionalProperties": false,
+     "minProperties": 1,
+     "properties": {
+      "title": {
+       "type": "string"
+      },
+      "url": {
+       "type": "string"
+      }
+     },
+     "description": "`{title: ..., url: ...}`, what `{song}` and `{song_url}` say.",
+     "markdownDescription": "`{title: ..., url: ...}`, what `{song}` and `{song_url}` say."
     },
     "thumbnail": {
      "anyOf": [

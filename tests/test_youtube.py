@@ -328,3 +328,63 @@ def test_the_thumbnail_is_read_from_the_yaml(tmp_path: Path, value, expected):
 def test_a_wrong_thumbnail_is_rejected(tmp_path: Path, value):
     with pytest.raises(ValidationErrors, match="thumbnail"):
         load_yaml(_project(tmp_path, f", publish: {{youtube: {{thumbnail: {value}}}}}"))
+
+
+# --- the description's template -------------------------------------------------
+
+
+def test_the_description_is_filled_in(tmp_path: Path, yt: FakeYouTube):
+    spec = _with(description="{title} ({year}, {date}). Music: {song} {song_url} {{title}}",
+                 song_title="Little Drummer Boy", song_url="https://youtu.be/abc")
+    _publish(tmp_path, spec)
+    today = time.strftime("%Y-%m-%d")
+    assert yt.uploads[0]["snippet"]["description"] == (
+        f"White Christmas 2017/2018 ({today[:4]}, {today}). Music: Little Drummer Boy https://youtu.be/abc {{title}}")
+
+
+def test_the_date_stays_the_day_it_was_uploaded(tmp_path: Path, yt: FakeYouTube):
+    spec = _with(description="{date}")
+    _publish(tmp_path, spec)
+    lock = tmp_path / youtube.LOCK_NAME
+    lock.write_text(lock.read_text().replace(time.strftime("%Y-%m-%d"), "2020-12-24"))
+    _publish(tmp_path, spec)
+    assert yt.updates[0]["snippet"]["description"] == "2020-12-24"
+
+
+def test_the_date_is_written_as_the_language_writes_it(tmp_path: Path, yt: FakeYouTube):
+    original = i18n.LOCALE
+    i18n.set_locale("es")
+    try:
+        _publish(tmp_path, _with(description="{date}"))
+    finally:
+        i18n.set_locale(original)
+    assert yt.uploads[0]["snippet"]["description"] == time.strftime("%d/%m/%Y")
+
+
+def test_a_dry_run_shows_the_description(tmp_path: Path, yt: FakeYouTube):
+    said = []
+    _publish(tmp_path, _with(description="Made in {year}"), said=said, dry_run=True)
+    assert any(f"Made in {time.strftime('%Y')}" in line for line in said)
+
+
+def test_braces_that_name_nothing_are_left_alone(tmp_path: Path, yt: FakeYouTube):
+    _publish(tmp_path, _with(description="a {Smile} :{ and {}"))
+    assert yt.uploads[0]["snippet"]["description"] == "a {Smile} :{ and {}"
+
+
+def test_the_song_is_read_from_the_yaml(tmp_path: Path):
+    spec = load_yaml(_project(tmp_path, ", publish: {youtube: {song: {title: S, url: 'https://x.example'}, "
+                                        "description: '{song} {song_url}'}}")).project.youtube
+    assert (spec.song_title, spec.song_url) == ("S", "https://x.example")
+
+
+@pytest.mark.parametrize("block, wrong", [
+    ("{description: '{songs}'}", "songs"),
+    ("{description: '{song}'}", "song"),
+    ("{description: '{song_url}', song: {title: S}}", "song_url"),
+    ("{song: S}", "song"),
+    ("{song: {title: S, by: me}}", "song"),
+])
+def test_a_template_that_cannot_be_filled_is_rejected(tmp_path: Path, block: str, wrong: str):
+    with pytest.raises(ValidationErrors, match=wrong):
+        load_yaml(_project(tmp_path, f", publish: {{youtube: {block}}}"))

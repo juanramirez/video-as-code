@@ -27,6 +27,7 @@ import hashlib
 import http.server
 import json
 import os
+import re
 import secrets
 import subprocess
 import tempfile
@@ -37,6 +38,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 from dataclasses import dataclass, field
+from dataclasses import replace as replace_fields
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -44,7 +46,7 @@ import yaml
 
 from .errors import KdenliveAsCodeError
 from .i18n import msg
-from .models import YouTubeSpec
+from .models import DESCRIPTION_FIELD, YouTubeSpec
 
 LOCK_NAME = "publish.lock.yaml"
 CLIENT_ENV = "VIDEO_AS_CODE_YOUTUBE_CLIENT"
@@ -319,6 +321,26 @@ def thumbnail_jpeg(spec: YouTubeSpec, video: Path, project_dir: Path) -> Optiona
         return out.read_bytes()
 
 
+# --- the description ------------------------------------------------------------
+
+
+def describe(spec: YouTubeSpec, published: Optional[str]) -> str:
+    """`description` with its {names} filled in ({{ and }} stand for the
+    braces themselves). The date is the day the video went up (`published`,
+    from the lock), today before that - so updating it doesn't change it."""
+    day = time.strptime(published[:10], "%Y-%m-%d") if published else time.localtime()
+    values = {"title": spec.title, "date": time.strftime(msg("youtube.date_format"), day),
+              "year": time.strftime("%Y", day), "song": spec.song_title, "song_url": spec.song_url}
+
+    def fill(found: "re.Match[str]") -> str:
+        name = found[1]
+        if name is None:
+            return found[0][0]
+        return values.get(name) or found[0]
+
+    return re.sub(DESCRIPTION_FIELD, fill, spec.description)
+
+
 # --- publishing ---------------------------------------------------------------
 
 
@@ -389,6 +411,11 @@ def publish(
         report(msg("youtube.plan_thumbnail", what=spec.thumbnail))
     elif spec.thumbnail_at is not None:
         report(msg("youtube.plan_thumbnail_at", at=f"{spec.thumbnail_at:g}"))
+    # (--replace is a new video, with its own day)
+    published = read_lock(project_dir).get("published") if step.action == "update" else None
+    if spec.description:
+        spec = replace_fields(spec, description=describe(spec, published))
+        report(msg("youtube.plan_description", description=spec.description))
     if dry_run:
         return None
     api = Api(access_token(report, open_browser))
@@ -423,7 +450,7 @@ def publish(
         if step.action == "replace":
             report(msg("youtube.replaced", old=step.video_id))
     _write_lock(project_dir, {"video_id": video_id, "channel": channel_id, "size": step.size, "sha256": step.sha256,
-                              "published": time.strftime("%Y-%m-%dT%H:%M:%S")})
+                              "published": published or time.strftime("%Y-%m-%dT%H:%M:%S")})
     if picture is not None:
         try:
             api.set_thumbnail(video_id, picture)

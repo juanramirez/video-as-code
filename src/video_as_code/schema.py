@@ -15,6 +15,7 @@ import os
 
 import math
 from dataclasses import replace
+import re
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -32,6 +33,8 @@ from . import openshot_effects as openshot_mod
 from . import presets as presets_mod
 from .models import (
     YouTubeSpec,
+    DESCRIPTION_FIELD,
+    DESCRIPTION_FIELDS,
     AFFINE_STYLES,
     LUT_INTERPS,
     LUT_SUFFIXES,
@@ -369,7 +372,7 @@ def _parse_project(data: dict, errors: list[str]) -> ProjectSpec:
 
 
 YOUTUBE_PRIVACY = ("private", "unlisted", "public")
-_YOUTUBE_KEYS = ("title", "description", "privacy", "playlists", "tags", "channel", "category", "made_for_kids", "thumbnail")
+_YOUTUBE_KEYS = ("title", "description", "privacy", "playlists", "tags", "channel", "category", "made_for_kids", "thumbnail", "song")
 
 
 def _parse_publish(value: Any, project_title: str, errors: list[str]) -> Optional[YouTubeSpec]:
@@ -431,11 +434,27 @@ def _parse_publish(value: Any, project_title: str, errors: list[str]) -> Optiona
     elif thumbnail is not None and (not isinstance(thumbnail, str) or not thumbnail):
         bad("thumbnail", "a picture's path, or {at: time}", thumbnail)
         thumbnail = None
+    song = yt.get("song")
+    if song is not None and not (isinstance(song, dict) and song and not set(song) - {"title", "url"}
+                                 and all(isinstance(x, str) and x for x in song.values())):
+        bad("song", "{title: ..., url: ...}", song)
+        song = None
+    song = song or {}
+    description = text("description", "") or ""
+    for name in re.findall(DESCRIPTION_FIELD, description):
+        if not name:
+            continue
+        if name not in DESCRIPTION_FIELDS:
+            bad("description", "a text whose {names} are among " + ", ".join(DESCRIPTION_FIELDS), "{%s}" % name)
+        elif (name == "song" and "title" not in song) or (name == "song_url" and "url" not in song):
+            bad("description", "filled in: give song: its title / url", "{%s}" % name)
     return YouTubeSpec(
+        song_title=song.get("title"),
+        song_url=song.get("url"),
         thumbnail=thumbnail,
         thumbnail_at=thumbnail_at,
         title=title,
-        description=text("description", "") or "",
+        description=description,
         privacy=privacy,
         playlists=texts("playlists"),
         tags=texts("tags"),

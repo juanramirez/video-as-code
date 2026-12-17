@@ -34,6 +34,14 @@ class YouTubeSpec:
     # `thumbnail:`: a picture (relative to the YAML), or `{at: time}`, a frame of the video
     thumbnail: Optional[str] = None
     thumbnail_at: Optional[float] = None
+    # `song: {title, url}`: what `{song}` and `{song_url}` say in the description
+    song_title: Optional[str] = None
+    song_url: Optional[str] = None
+
+
+# the `{names}` a YouTube description can hold (youtube.describe fills them in)
+DESCRIPTION_FIELDS = ("title", "date", "year", "song", "song_url")
+DESCRIPTION_FIELD = r"\{\{|\}\}|\{([a-z_]+)\}"
 
 
 @dataclass
