@@ -23,7 +23,7 @@ not decide that; it only prepares the repository.
 
 ## Non-goals
 
-- `new-video` does not commit, create repositories or touch anything outside the video's own folder.
+- `new-video` never commits without a yes, creates repositories, or touches anything outside the video's own folder.
 - No public repositories, no other hosts than GitHub, no tokens or passwords handled by the tool (it only calls `gh`).
 - No change to repositories that already exist: never touches an existing `.git`, never overwrites a file.
 - No migration of an existing project into a repo.
@@ -55,8 +55,10 @@ video-as-code new-video PATH
   the convention is `NAME/wcYYZZ`-like, one folder per video next to the others.
 - Writes `PATH/project.yaml`, the smallest YAML that `video-as-code validate` accepts (a skeleton with comments on
   where the clips, music and `sources` go), and validates it before reporting success.
-- Inside a video repo (a `.git` somewhere above `PATH`): says so and prints the `git add` / `git commit` lines for the
-  new file; it commits nothing. Outside any repo: says that and points to `init-video-repo`.
+- Inside a video repo (a `.git` somewhere above `PATH`): says so and suggests the commit. In a terminal it asks
+  "Commit `PATH/project.yaml`? [y/N]" and, on yes, commits that one file by explicit path (message
+  "NAME: start the video"); on no, or without a terminal, it prints the `git add` / `git commit` lines to copy.
+  Outside any repo: says that and points to `init-video-repo`.
 
 ## Behaviour of `init-video-repo`
 
@@ -95,7 +97,8 @@ Short: what the repo is, that the remote must stay private and why, how to fetch
 - A first commit is made (the repo is useful at once), by explicit paths, never `git add -A`.
 - Repo name on GitHub = the folder's name; no `--github-name` option for now.
 - Without a terminal and without `--github`, it does not ask and does not upload.
-- The skeleton is the smallest YAML that `video-as-code validate` accepts; `new-video` never commits, even inside a repo.
+- The skeleton is the smallest YAML that `video-as-code validate` accepts.
+- `new-video` suggests the commit and makes it only on a yes (never without a terminal); it commits that one file.
 - `new-video` and `--with-video` share one function, so the skeleton exists once.
 
 ## Left to the builder
