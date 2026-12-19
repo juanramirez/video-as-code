@@ -2,9 +2,40 @@
 folder; `gh` is a stub script on PATH."""
 from __future__ import annotations
 
+import subprocess
+
 import pytest
 
 from video_as_code import cli, videorepo
+
+
+@pytest.fixture
+def git_identity(monkeypatch, tmp_path):
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "Tester")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "tester@example.com")
+
+
+@pytest.fixture
+def no_git_identity(monkeypatch, tmp_path):
+    empty = tmp_path / "empty.gitconfig"
+    empty.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.delenv(f"GIT_{who}_NAME", raising=False)
+        monkeypatch.delenv(f"GIT_{who}_EMAIL", raising=False)
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")  # git must not guess an identity from the host
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "user.useConfigOnly")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "true")
+
+
+def _git(folder, *args):
+    return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True).stdout.strip()
 
 
 def test_skeleton_validates(tmp_path):
@@ -51,3 +82,77 @@ def test_readme_says_to_keep_the_remote_private(lang):
     assert ("privado" if lang == "es" else "private") in text.lower()
     if lang == "fr":
         assert text == videorepo.readme_text("series", "en")
+
+
+def test_init_repo_makes_a_committed_main_branch(tmp_path, git_identity):
+    folder = tmp_path / "white-christmas"
+    result = videorepo.init_repo(folder, None, "en")
+    assert result.commit_error is None and result.skipped == []
+    assert _git(folder, "branch", "--show-current") == "main"
+    assert sorted(_git(folder, "ls-files").splitlines()) == [".gitignore", "README.md"]
+    assert _git(folder, "log", "--format=%s") == "Start the video repository"
+
+
+def test_init_repo_with_a_video(tmp_path, git_identity):
+    videorepo.init_repo(tmp_path / "r", "wc2728", "en")
+    assert "wc2728/project.yaml" in _git(tmp_path / "r", "ls-files").splitlines()
+
+
+def test_init_repo_refuses_an_existing_repo_and_a_file(tmp_path, git_identity):
+    videorepo.init_repo(tmp_path / "r", None, "en")
+    with pytest.raises(videorepo.VideoRepoError):
+        videorepo.init_repo(tmp_path / "r", None, "en")
+    (tmp_path / "f").write_text("x")
+    with pytest.raises(videorepo.VideoRepoError):
+        videorepo.init_repo(tmp_path / "f", None, "en")
+    assert not (tmp_path / "f" / ".git").exists()
+
+
+def test_init_repo_never_overwrites(tmp_path, git_identity):
+    (tmp_path / "r").mkdir()
+    (tmp_path / "r" / "README.md").write_text("mine")
+    result = videorepo.init_repo(tmp_path / "r", None, "en")
+    assert result.skipped == [tmp_path / "r" / "README.md"]
+    assert (tmp_path / "r" / "README.md").read_text() == "mine"
+
+
+def test_init_repo_refusing_the_video_leaves_no_repo(tmp_path, git_identity):
+    (tmp_path / "r" / "v").mkdir(parents=True)
+    (tmp_path / "r" / "v" / "project.yaml").write_text("x")
+    with pytest.raises(videorepo.VideoRepoError):
+        videorepo.init_repo(tmp_path / "r", "v", "en")
+    assert not (tmp_path / "r" / ".git").exists()
+
+
+def test_init_repo_without_identity_keeps_the_files(tmp_path, no_git_identity):
+    result = videorepo.init_repo(tmp_path / "r", None, "en")
+    assert result.commit_error
+    assert (tmp_path / "r" / ".gitignore").exists() and (tmp_path / "r" / ".git").exists()
+
+
+def test_init_repo_in_a_folder_with_a_space_and_an_enye(tmp_path, git_identity):
+    result = videorepo.init_repo(tmp_path / "mi vídeo ñ", None, "en")
+    assert result.commit_error is None
+
+
+def test_commit_paths_commits_only_those_paths(tmp_path, git_identity):
+    videorepo.init_repo(tmp_path / "r", None, "en")
+    (tmp_path / "r" / "a.txt").write_text("a")
+    (tmp_path / "r" / "b.txt").write_text("b")
+    videorepo.commit_paths(tmp_path / "r", [tmp_path / "r" / "a.txt"], "add a")
+    assert _git(tmp_path / "r", "show", "--name-only", "--format=", "HEAD") == "a.txt"
+
+
+def test_commit_paths_failure_raises(tmp_path, no_git_identity):
+    videorepo.init_repo(tmp_path / "r", None, "en")
+    (tmp_path / "r" / "a.txt").write_text("a")
+    with pytest.raises(videorepo.VideoRepoError):
+        videorepo.commit_paths(tmp_path / "r", [tmp_path / "r" / "a.txt"], "add a")
+
+
+def test_init_repo_with_everything_already_there_commits_nothing_and_does_not_fail(tmp_path, git_identity):
+    (tmp_path / "r").mkdir()
+    (tmp_path / "r" / "README.md").write_text("mine")
+    (tmp_path / "r" / ".gitignore").write_text("mine")
+    result = videorepo.init_repo(tmp_path / "r", None, "en")
+    assert result.created == [] and result.commit_error is None

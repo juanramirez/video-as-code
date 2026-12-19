@@ -8,6 +8,8 @@ and links. Nothing here asks questions or prints: that is cli.py's. Failures are
 """
 from __future__ import annotations
 
+import subprocess
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -146,12 +148,73 @@ def repo_root(path: Path) -> Optional[Path]:
     return None
 
 
-def create_video(folder: Path) -> Path:
+def _check_video_target(folder: Path) -> Path:
     if folder.exists() and not folder.is_dir():
         raise VideoRepoError(f"'{folder}' is a file, not a folder")
     target = folder / "project.yaml"
     if target.exists():
         raise VideoRepoError(f"'{target}' already exists")
+    return target
+
+
+def create_video(folder: Path) -> Path:
+    target = _check_video_target(folder)
     folder.mkdir(parents=True, exist_ok=True)
     target.write_text(project_skeleton(folder.resolve().name), encoding="utf-8")
     return target
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    except FileNotFoundError:
+        raise VideoRepoError("git is not installed (or not on PATH)") from None
+
+
+@dataclass
+class InitResult:
+    created: list[Path] = field(default_factory=list)
+    skipped: list[Path] = field(default_factory=list)
+    commit_error: Optional[str] = None  # None: the first commit was made
+
+
+def commit_paths(repo: Path, paths: list[Path], message: str) -> None:
+    names = [str(p) for p in paths]
+    for args in (("add", "--", *names), ("commit", "-m", message, "--", *names)):
+        done = _git(repo, *args)
+        if done.returncode != 0:
+            raise VideoRepoError((done.stderr or done.stdout).strip())
+
+
+def init_repo(folder: Path, with_video: Optional[str], lang: str) -> InitResult:
+    """Makes `folder` a git repository (branch main) with a .gitignore, a README and, with `with_video`, that
+    video's folder; the first commit has exactly those files. Files already there are skipped, never overwritten.
+    Everything that can refuse does so before anything is written or `git init` runs. A failing commit (no git
+    identity, say) does not raise: the files and the repository stay, and `commit_error` says why."""
+    if folder.exists() and not folder.is_dir():
+        raise VideoRepoError(f"'{folder}' is a file, not a folder")
+    if (folder / ".git").exists():
+        raise VideoRepoError(f"'{folder}' is already a git repository")
+    if with_video:
+        _check_video_target(folder / with_video)
+    folder.mkdir(parents=True, exist_ok=True)
+    result = InitResult()
+    for name, text in ((".gitignore", gitignore_text()), ("README.md", readme_text(folder.resolve().name, lang))):
+        target = folder / name
+        if target.exists():
+            result.skipped.append(target)
+        else:
+            target.write_text(text, encoding="utf-8")
+            result.created.append(target)
+    if with_video:
+        result.created.append(create_video(folder / with_video))
+    init = _git(folder, "init", "-b", "main")
+    if init.returncode != 0:
+        raise VideoRepoError((init.stderr or init.stdout).strip())
+    if not result.created:
+        return result  # nothing new to commit
+    try:
+        commit_paths(folder, result.created, "Start the video repository")
+    except VideoRepoError as exc:
+        result.commit_error = str(exc)
+    return result
