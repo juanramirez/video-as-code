@@ -349,3 +349,16 @@ def test_init_repo_and_commit_paths_work_with_relative_paths(tmp_path, git_ident
     new = videorepo.create_video(Path("projects/series/wc2829"))
     videorepo.commit_paths(Path("projects/series"), [new], "add")
     assert _git(tmp_path / "projects" / "series", "show", "--name-only", "--format=", "HEAD") == "wc2829/project.yaml"
+
+
+def test_refusals_are_spanish_in_spanish(tmp_path, git_identity, monkeypatch, capsys):
+    monkeypatch.setattr(i18n, "LOCALE", "es")
+    videorepo.init_repo(tmp_path / "r", None, "es")
+    assert cli.main(["init-video-repo", str(tmp_path / "r")]) == 1
+    assert "ya es un repositorio git" in capsys.readouterr().err
+    (tmp_path / "f").write_text("x")
+    assert cli.main(["new-video", str(tmp_path / "f")]) == 1
+    assert "es un fichero" in capsys.readouterr().err
+    videorepo.create_video(tmp_path / "v")
+    assert cli.main(["new-video", str(tmp_path / "v")]) == 1
+    assert "ya existe" in capsys.readouterr().err

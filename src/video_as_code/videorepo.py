@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from .errors import KdenliveAsCodeError
+from .i18n import msg
 
 
 class VideoRepoError(KdenliveAsCodeError):
@@ -152,10 +153,10 @@ def repo_root(path: Path) -> Optional[Path]:
 
 def _check_video_target(folder: Path) -> Path:
     if folder.exists() and not folder.is_dir():
-        raise VideoRepoError(f"'{folder}' is a file, not a folder")
+        raise VideoRepoError(msg("videorepo.is_a_file", path=folder))
     target = folder / "project.yaml"
     if target.exists():
-        raise VideoRepoError(f"'{target}' already exists")
+        raise VideoRepoError(msg("videorepo.already_exists", path=target))
     return target
 
 
@@ -170,7 +171,7 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
     except FileNotFoundError:
-        raise VideoRepoError("git is not installed (or not on PATH)") from None
+        raise VideoRepoError(msg("videorepo.no_git")) from None
 
 
 @dataclass
@@ -194,9 +195,9 @@ def init_repo(folder: Path, with_video: Optional[str], lang: str) -> InitResult:
     Everything that can refuse does so before anything is written or `git init` runs. A failing commit (no git
     identity, say) does not raise: the files and the repository stay, and `commit_error` says why."""
     if folder.exists() and not folder.is_dir():
-        raise VideoRepoError(f"'{folder}' is a file, not a folder")
+        raise VideoRepoError(msg("videorepo.is_a_file", path=folder))
     if (folder / ".git").exists():
-        raise VideoRepoError(f"'{folder}' is already a git repository")
+        raise VideoRepoError(msg("videorepo.already_a_repo", path=folder))
     if with_video:
         _check_video_target(folder / with_video)
     folder.mkdir(parents=True, exist_ok=True)
