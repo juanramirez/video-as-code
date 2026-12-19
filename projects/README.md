@@ -17,3 +17,7 @@ Each subdirectory under `projects/` is:
   "code" gets versioned — `project.yaml` and the like — not the assets.
 
 Example: `projects/summer-vacation-2026/`.
+
+`video-as-code init-video-repo projects/NAME` makes such a repository (its `.gitignore`, a README, a first
+commit, and with `--github` the private repository on GitHub), and `video-as-code new-video projects/NAME/VIDEO`
+starts a video in it. A repository holds one video or several (a series, one folder per video).

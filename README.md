@@ -66,6 +66,8 @@ video-as-code gallery [--with photo.jpg]                # every transition and e
 video-as-code docs [--with photo.jpg] [--public DIR]    # this documentation as a local web, the gallery in it
 video-as-code install-gl-transitions                    # build the plugin transition: gl needs (once)
 video-as-code doctor                                    # what's installed of what it uses, and how to get the rest
+video-as-code init-video-repo DIR [--with-video NAME] [--github]  # a git repository for your videos
+video-as-code new-video DIR                             # a video: a folder with a project.yaml that validates
 ```
 
 `build` and `render` also take `--fetch`, to run `fetch` first, and
@@ -949,6 +951,35 @@ before downloading the next; the session retains only matched and best-guess
 media. The last part should include `--takeout-final` if some video segments
 remain unmatched. If every segment matches earlier, the command finalizes
 automatically. See `docs/reconstructing.md` for examples.
+
+### `video-as-code init-video-repo` and `new-video`: a repository for your videos
+
+Your videos' YAML is code: it belongs in git, apart from this tool's own repository (`projects/` is where
+this checkout expects them, and ignores them). `init-video-repo` makes that repository:
+
+```bash
+video-as-code init-video-repo projects/white-christmas --with-video wc2728
+```
+
+It creates the folder, a `.gitignore` for video work (raw video, audio and pictures, renders, caches and
+working data stay out; the YAML, `sources.lock.yaml`, scripts and logs go in), a README, the folder
+`wc2728/` with a `project.yaml` that validates, runs `git init` (branch `main`) and makes the first commit,
+by explicit file names. It holds one video or many - a series, say, one folder per year. It never touches a
+folder that already is a repository, and a file that already exists is left as it is.
+
+Then it offers to put the repository on GitHub - **private only**, because a project's YAML names shared
+albums and links: in a terminal it asks `Create the private repository NAME on GitHub and push? [y/N]`;
+`--github` does it without asking, `--no-github` doesn't offer, and with no terminal and no flag nothing
+is uploaded. It needs the [GitHub CLI](https://cli.github.com) (`gh`), signed in; without it the command says
+so and prints the lines to do it by hand. The repository's name is the folder's.
+
+```bash
+video-as-code new-video projects/white-christmas/wc2829
+```
+
+`new-video` adds one more video: a folder with the smallest `project.yaml` that `validate` accepts, to fill
+in. Inside a repository it asks `Commit ...? [y/N]` and, on yes, commits that one file; without a terminal,
+or on no, it prints the `git add` / `git commit` lines. Outside any repository it just makes the folder.
 
 ### Language
 

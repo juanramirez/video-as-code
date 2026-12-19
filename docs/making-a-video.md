@@ -5,6 +5,13 @@ as you tweak the YAML - that's the whole point of versioning a video as a
 YAML file instead of a binary project. If you'd rather finish it by hand,
 build a `.kdenlive` from it and open that in kdenlive.
 
+## 0. Where it lives
+
+Videos go in a git repository of their own: `video-as-code init-video-repo projects/NAME` makes one (a
+`.gitignore` that keeps footage and renders out, a README, a first commit, and with `--github` a *private*
+repository on GitHub). Then `video-as-code new-video projects/NAME/MYVIDEO` starts a video in it, with a
+`project.yaml` that already validates. Both are in `README.md`.
+
 ## 1. Write the YAML
 
 Two forms, pick whichever fits what you're doing:

@@ -1437,6 +1437,12 @@ whole video can be built from a fresh checkout anywhere.
   (libopenshot, Real-ESRGAN, a player for `watch`, the memory cap for
   `--split`, kdenlive, the `reconstruct` extra). Each missing one with
   how to get it; exit 1 only for melt, ffmpeg or ffprobe.
+- **`video-as-code init-video-repo` and `new-video`** — **implemented** (2026-12-19, `videorepo.py`,
+  `tests/test_videorepo.py`; design and plan in `docs/superpowers/`): a git repository for video work
+  (`.gitignore` for footage, renders and caches, README, first commit by explicit paths, branch `main`),
+  optionally with a first video and put on GitHub - private only, through `gh`, and only after a yes
+  (`--github`, or the answer at the prompt); and a video folder with a `project.yaml` that validates, which
+  offers its own commit inside a repository.
 - **Even loudness: `loudness:`** — **implemented** (2026-10-25,
   `loudness.py`, `tests/test_loudness.py`): `project.loudness: -16`
   (LUFS) brings each clip with sound on an audio track there by a fixed
