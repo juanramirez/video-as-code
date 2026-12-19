@@ -181,7 +181,7 @@ class InitResult:
 
 
 def commit_paths(repo: Path, paths: list[Path], message: str) -> None:
-    names = [str(p) for p in paths]
+    names = [str(p.resolve()) for p in paths]  # `git -C repo` reads a relative path from inside the repo
     for args in (("add", "--", *names), ("commit", "-m", message, "--", *names)):
         done = _git(repo, *args)
         if done.returncode != 0:

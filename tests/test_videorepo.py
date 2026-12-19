@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -338,3 +339,13 @@ def test_init_video_repo_writes_the_readme_in_the_chosen_language(tmp_path, git_
     monkeypatch.setattr(i18n, "LOCALE", "en")  # --lang sets it for the process: monkeypatch puts it back
     assert cli.main(["--lang", "es", "init-video-repo", str(tmp_path / "s")]) == 0
     assert "privado" in (tmp_path / "s" / "README.md").read_text(encoding="utf-8")
+
+
+def test_init_repo_and_commit_paths_work_with_relative_paths(tmp_path, git_identity, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = videorepo.init_repo(Path("projects/series"), "wc2728", "en")
+    assert result.commit_error is None
+    assert "wc2728/project.yaml" in _git(tmp_path / "projects" / "series", "ls-files").splitlines()
+    new = videorepo.create_video(Path("projects/series/wc2829"))
+    videorepo.commit_paths(Path("projects/series"), [new], "add")
+    assert _git(tmp_path / "projects" / "series", "show", "--name-only", "--format=", "HEAD") == "wc2829/project.yaml"
