@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from video_as_code import cli, videorepo
+from video_as_code import cli, i18n, videorepo
 
 
 @pytest.fixture
@@ -256,3 +256,85 @@ def test_ask_accepts_yes_in_both_languages(monkeypatch):
     for answer, expected in (("y", True), ("YES", True), ("s", True), ("Sí", True), ("si", True), ("", False), ("n", False)):
         monkeypatch.setattr("builtins.input", lambda prompt="", a=answer: a)
         assert cli._ask("?") is expected
+
+
+def test_init_video_repo_local_only(tmp_path, git_identity, monkeypatch):
+    monkeypatch.setattr(cli, "_interactive", lambda: False)
+    log = fake_gh(tmp_path / "bin", monkeypatch)
+    assert cli.main(["init-video-repo", str(tmp_path / "series")]) == 0
+    assert not log.exists()  # no terminal, no flag: gh never ran
+    assert (tmp_path / "series" / ".git").exists()
+
+
+def test_init_video_repo_github_flag_creates_a_private_repo(tmp_path, git_identity, monkeypatch):
+    monkeypatch.setattr(cli, "_interactive", lambda: False)
+    log = fake_gh(tmp_path / "bin", monkeypatch)
+    assert cli.main(["init-video-repo", str(tmp_path / "series"), "--github"]) == 0
+    assert "--private" in log.read_text() and "--public" not in log.read_text()
+
+
+def test_init_video_repo_asks_and_no_means_no(tmp_path, git_identity, monkeypatch):
+    monkeypatch.setattr(cli, "_interactive", lambda: True)
+    monkeypatch.setattr(cli, "_ask", lambda question: False)
+    log = fake_gh(tmp_path / "bin", monkeypatch)
+    assert cli.main(["init-video-repo", str(tmp_path / "series")]) == 0
+    assert not log.exists()
+
+
+def test_init_video_repo_asks_and_yes_creates(tmp_path, git_identity, monkeypatch):
+    asked = []
+    monkeypatch.setattr(cli, "_interactive", lambda: True)
+    monkeypatch.setattr(cli, "_ask", lambda question: asked.append(question) or True)
+    log = fake_gh(tmp_path / "bin", monkeypatch)
+    assert cli.main(["init-video-repo", str(tmp_path / "series")]) == 0
+    assert "series" in asked[0] and "repo create series --private" in log.read_text()
+
+
+def test_init_video_repo_no_github_flag_never_asks(tmp_path, git_identity, monkeypatch):
+    monkeypatch.setattr(cli, "_interactive", lambda: True)
+    monkeypatch.setattr(cli, "_ask", lambda question: pytest.fail("asked"))
+    assert cli.main(["init-video-repo", str(tmp_path / "series"), "--no-github"]) == 0
+
+
+def test_init_video_repo_without_gh_prints_the_manual_lines(tmp_path, git_identity, monkeypatch, capsys):
+    monkeypatch.setattr(videorepo.shutil, "which", lambda name, *a, **k: None)
+    assert cli.main(["init-video-repo", str(tmp_path / "series"), "--github"]) == 0
+    assert "gh repo create" in capsys.readouterr().out
+
+
+def test_init_video_repo_not_signed_in_prints_the_manual_lines(tmp_path, git_identity, monkeypatch, capsys):
+    log = fake_gh(tmp_path / "bin", monkeypatch, auth_ok=False)
+    assert cli.main(["init-video-repo", str(tmp_path / "series"), "--github"]) == 0
+    assert "repo create" not in log.read_text() and "gh repo create" in capsys.readouterr().out
+
+
+def test_init_video_repo_gh_failure_keeps_the_local_repo(tmp_path, git_identity, monkeypatch, capsys):
+    fake_gh(tmp_path / "bin", monkeypatch, create_ok=False)
+    assert cli.main(["init-video-repo", str(tmp_path / "series"), "--github"]) == 1
+    assert "already exists" in capsys.readouterr().err and (tmp_path / "series" / ".git").exists()
+
+
+def test_init_video_repo_without_identity_skips_github(tmp_path, no_git_identity, monkeypatch, capsys):
+    log = fake_gh(tmp_path / "bin", monkeypatch)
+    assert cli.main(["init-video-repo", str(tmp_path / "series"), "--github"]) == 0
+    assert not log.exists() and capsys.readouterr().err
+
+
+def test_init_video_repo_github_and_no_github_conflict(tmp_path):
+    with pytest.raises(SystemExit):
+        cli.main(["init-video-repo", str(tmp_path / "s"), "--github", "--no-github"])
+
+
+def test_init_video_repo_with_video_and_refusing_an_existing_repo(tmp_path, git_identity, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "_interactive", lambda: False)
+    assert cli.main(["init-video-repo", str(tmp_path / "s"), "--with-video", "wc2728"]) == 0
+    assert (tmp_path / "s" / "wc2728" / "project.yaml").exists()
+    assert cli.main(["init-video-repo", str(tmp_path / "s")]) == 1
+    assert capsys.readouterr().err
+
+
+def test_init_video_repo_writes_the_readme_in_the_chosen_language(tmp_path, git_identity, monkeypatch):
+    monkeypatch.setattr(cli, "_interactive", lambda: False)
+    monkeypatch.setattr(i18n, "LOCALE", "en")  # --lang sets it for the process: monkeypatch puts it back
+    assert cli.main(["--lang", "es", "init-video-repo", str(tmp_path / "s")]) == 0
+    assert "privado" in (tmp_path / "s" / "README.md").read_text(encoding="utf-8")

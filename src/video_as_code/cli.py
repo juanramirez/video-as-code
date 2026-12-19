@@ -317,6 +317,43 @@ def cmd_new_video(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_init_video_repo(args: argparse.Namespace) -> int:
+    folder = Path(args.path)
+    try:
+        result = videorepo.init_repo(folder, args.with_video, i18n.LOCALE)
+    except KdenliveAsCodeError as exc:
+        print(msg("cli.init_repo_failed", exc=exc), file=sys.stderr)
+        return 1
+    if result.created:
+        files = ", ".join(str(p.relative_to(folder)) for p in result.created)
+        print(msg("cli.init_repo_done", path=folder, files=files))
+    if result.skipped:
+        print(msg("cli.init_repo_skipped", files=", ".join(str(p.relative_to(folder)) for p in result.skipped)))
+    if result.commit_error:
+        print(msg("cli.init_repo_commit_failed", exc=result.commit_error), file=sys.stderr)
+        return 0
+    if args.no_github:
+        return 0
+    name = folder.resolve().name
+    if not (args.github or (_interactive() and _ask(msg("cli.init_repo_github_ask", name=name)))):
+        return 0
+    lines = "\n".join("  " + line for line in videorepo.manual_github_commands(folder))
+    status = videorepo.gh_status()
+    if status == "not-installed":
+        print(msg("cli.init_repo_github_no_gh", lines=lines))
+        return 0
+    if status == "not-signed-in":
+        print(msg("cli.init_repo_github_not_signed_in", lines=lines))
+        return 0
+    try:
+        videorepo.github_create(folder)
+    except KdenliveAsCodeError as exc:
+        print(msg("cli.init_repo_github_failed", exc=exc, lines=lines), file=sys.stderr)
+        return 1
+    print(msg("cli.init_repo_github_done", name=name))
+    return 0
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     try:
         resolved = load_and_resolve(Path(args.project), part=args.part)
@@ -1233,6 +1270,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_new_video = sub.add_parser("new-video", help=msg("cli.help.new_video"))
     p_new_video.add_argument("path", help=msg("cli.help.new_video_path"))
     p_new_video.set_defaults(func=cmd_new_video)
+
+    p_init_repo = sub.add_parser("init-video-repo", help=msg("cli.help.init_video_repo"))
+    p_init_repo.add_argument("path", help=msg("cli.help.init_video_repo_path"))
+    p_init_repo.add_argument("--with-video", metavar="NAME", help=msg("cli.help.init_video_repo_with_video"))
+    github = p_init_repo.add_mutually_exclusive_group()
+    github.add_argument("--github", action="store_true", help=msg("cli.help.init_video_repo_github"))
+    github.add_argument("--no-github", action="store_true", help=msg("cli.help.init_video_repo_no_github"))
+    p_init_repo.set_defaults(func=cmd_init_video_repo)
 
     p_fetch = sub.add_parser("fetch", help=msg("cli.help.fetch"))
     p_fetch.add_argument("project", help=msg("cli.help.project_path"))
