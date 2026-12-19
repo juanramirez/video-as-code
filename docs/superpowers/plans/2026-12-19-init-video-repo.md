@@ -171,7 +171,7 @@ def test_commit_paths_commits_only_those_paths(tmp_path, git_identity):
   - `def gh_status() -> str`: `"not-installed"` if `shutil.which("gh")` is `None`; `"not-signed-in"` if `gh auth status` exits non-zero; else `"ready"`.
   - `def github_create(folder: Path) -> None`: runs `gh repo create <folder name> --private --source <folder> --remote origin --push`; raises `VideoRepoError(stderr)` on non-zero exit.
   - `def manual_github_commands(folder: Path) -> list[str]`: the lines to do it by hand, shell-quoted with `shlex.quote`: `gh repo create NAME --private --source PATH --remote origin --push`, and the plain-git route (`git -C PATH remote add origin git@github.com:<your-user>/NAME.git`, `git -C PATH push -u origin main`) after the note to create the private repository on github.com.
-- Test helper: `fake_gh(tmp_path, monkeypatch, auth_ok=True, create_ok=True)` writes an executable shell script named `gh` into a folder put first on `PATH`; it logs its arguments to `gh.log`, exits 0 for `auth status` per `auth_ok` and for `repo create` per `create_ok` (printing `name already exists` on stderr when it fails).
+- Test helper: `fake_gh(tmp_path, monkeypatch, auth_ok=True, create_ok=True)` writes an executable shell script named `gh` into a folder put first on `PATH`; it returns the Path of `gh.log` (created only when gh runs), logs its arguments there, exits 0 for `auth status` per `auth_ok` and for `repo create` per `create_ok` (printing `name already exists` on stderr when it fails).
 
 - [ ] **Step 1: Write the failing tests**
 
