@@ -203,3 +203,56 @@ def test_manual_commands_are_quoted(tmp_path):
     lines = videorepo.manual_github_commands(tmp_path / "mi vídeo ñ")
     assert any("'" in line and "mi vídeo ñ" in line for line in lines)
     assert any("--private" in line and "--public" not in line for line in lines)
+
+
+def test_new_video_outside_a_repo(tmp_path, capsys):
+    assert cli.main(["new-video", str(tmp_path / "v")]) == 0
+    out = capsys.readouterr().out
+    assert (tmp_path / "v" / "project.yaml").exists() and "init-video-repo" in out
+
+
+def test_new_video_in_a_repo_without_a_terminal_prints_the_lines(tmp_path, git_identity, monkeypatch, capsys):
+    videorepo.init_repo(tmp_path / "series", None, "en")
+    monkeypatch.setattr(cli, "_interactive", lambda: False)
+    assert cli.main(["new-video", str(tmp_path / "series" / "wc2728")]) == 0
+    assert "git -C" in capsys.readouterr().out
+    assert _git(tmp_path / "series", "log", "--format=%s") == "Start the video repository"  # nothing committed
+
+
+def test_new_video_commits_on_yes_only_that_file(tmp_path, git_identity, monkeypatch):
+    videorepo.init_repo(tmp_path / "series", None, "en")
+    (tmp_path / "series" / "other.txt").write_text("x")
+    monkeypatch.setattr(cli, "_interactive", lambda: True)
+    monkeypatch.setattr(cli, "_ask", lambda question: True)
+    assert cli.main(["new-video", str(tmp_path / "series" / "wc2728")]) == 0
+    assert _git(tmp_path / "series", "log", "-1", "--format=%s") == "wc2728: start the video"
+    assert _git(tmp_path / "series", "show", "--name-only", "--format=", "HEAD") == "wc2728/project.yaml"
+
+
+def test_new_video_on_no_commits_nothing(tmp_path, git_identity, monkeypatch):
+    videorepo.init_repo(tmp_path / "series", None, "en")
+    monkeypatch.setattr(cli, "_interactive", lambda: True)
+    monkeypatch.setattr(cli, "_ask", lambda question: False)
+    assert cli.main(["new-video", str(tmp_path / "series" / "v")]) == 0
+    assert _git(tmp_path / "series", "log", "--format=%s") == "Start the video repository"
+
+
+def test_new_video_failed_commit_keeps_the_file_and_fails(tmp_path, git_identity, monkeypatch, capsys):
+    videorepo.init_repo(tmp_path / "series", None, "en")
+    monkeypatch.setattr(cli, "_interactive", lambda: True)
+    monkeypatch.setattr(cli, "_ask", lambda question: True)
+    monkeypatch.setattr(videorepo, "commit_paths", lambda *a: (_ for _ in ()).throw(videorepo.VideoRepoError("boom")))
+    assert cli.main(["new-video", str(tmp_path / "series" / "v")]) == 1
+    assert "boom" in capsys.readouterr().err and (tmp_path / "series" / "v" / "project.yaml").exists()
+
+
+def test_new_video_refuses_an_existing_project_yaml(tmp_path, capsys):
+    cli.main(["new-video", str(tmp_path / "v")])
+    assert cli.main(["new-video", str(tmp_path / "v")]) == 1
+    assert capsys.readouterr().err
+
+
+def test_ask_accepts_yes_in_both_languages(monkeypatch):
+    for answer, expected in (("y", True), ("YES", True), ("s", True), ("Sí", True), ("si", True), ("", False), ("n", False)):
+        monkeypatch.setattr("builtins.input", lambda prompt="", a=answer: a)
+        assert cli._ask("?") is expected
