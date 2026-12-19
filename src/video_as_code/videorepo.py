@@ -8,6 +8,8 @@ and links. Nothing here asks questions or prints: that is cli.py's. Failures are
 """
 from __future__ import annotations
 
+import shlex
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -218,3 +220,33 @@ def init_repo(folder: Path, with_video: Optional[str], lang: str) -> InitResult:
     except VideoRepoError as exc:
         result.commit_error = str(exc)
     return result
+
+
+def gh_status() -> str:
+    """"not-installed", "not-signed-in" or "ready": whether `gh` can create a repository."""
+    if shutil.which("gh") is None:
+        return "not-installed"
+    done = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True)
+    return "ready" if done.returncode == 0 else "not-signed-in"
+
+
+def github_create(folder: Path) -> None:
+    """Creates a PRIVATE GitHub repository named after `folder`, makes it `origin` and pushes. Never public."""
+    done = subprocess.run(
+        ["gh", "repo", "create", folder.resolve().name, "--private", "--source", str(folder.resolve()),
+         "--remote", "origin", "--push"],
+        capture_output=True, text=True,
+    )
+    if done.returncode != 0:
+        raise VideoRepoError((done.stderr or done.stdout).strip())
+
+
+def manual_github_commands(folder: Path) -> list[str]:
+    """The lines to put the repository on GitHub by hand, private, when `gh` can't."""
+    name, path = shlex.quote(folder.resolve().name), shlex.quote(str(folder.resolve()))
+    return [
+        f"gh repo create {name} --private --source {path} --remote origin --push",
+        f"# or: create the PRIVATE repository {name} on github.com, then",
+        f"git -C {path} remote add origin git@github.com:<your-user>/{name}.git",
+        f"git -C {path} push -u origin main",
+    ]

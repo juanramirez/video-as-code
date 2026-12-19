@@ -2,6 +2,7 @@
 folder; `gh` is a stub script on PATH."""
 from __future__ import annotations
 
+import os
 import subprocess
 
 import pytest
@@ -156,3 +157,49 @@ def test_init_repo_with_everything_already_there_commits_nothing_and_does_not_fa
     (tmp_path / "r" / ".gitignore").write_text("mine")
     result = videorepo.init_repo(tmp_path / "r", None, "en")
     assert result.created == [] and result.commit_error is None
+
+
+def fake_gh(folder, monkeypatch, auth_ok=True, create_ok=True):
+    """A `gh` stub first on PATH; returns the Path of its log (created only when gh runs)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    log = folder / "gh.log"
+    script = folder / "gh"
+    script.write_text(
+        "#!/bin/sh\n"
+        f'echo "$@" >> "{log}"\n'
+        'case "$1 $2" in\n'
+        f'  "auth status") exit {0 if auth_ok else 1};;\n'
+        f'  "repo create") {"exit 0" if create_ok else "echo \'name already exists\' >&2; exit 1"};;\n'
+        "esac\n"
+    )
+    script.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}:{os.environ['PATH']}")
+    return log
+
+
+def test_gh_status(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))  # no gh at all
+    assert videorepo.gh_status() == "not-installed"
+    fake_gh(tmp_path, monkeypatch, auth_ok=False)
+    assert videorepo.gh_status() == "not-signed-in"
+    fake_gh(tmp_path, monkeypatch)
+    assert videorepo.gh_status() == "ready"
+
+
+def test_github_create_is_private_and_named_after_the_folder(tmp_path, monkeypatch):
+    log = fake_gh(tmp_path / "bin", monkeypatch)
+    videorepo.github_create(tmp_path / "series")
+    line = log.read_text()
+    assert "repo create series --private" in line and "--public" not in line and "--push" in line
+
+
+def test_github_create_failure_carries_ghs_message(tmp_path, monkeypatch):
+    fake_gh(tmp_path / "bin", monkeypatch, create_ok=False)
+    with pytest.raises(videorepo.VideoRepoError, match="already exists"):
+        videorepo.github_create(tmp_path / "series")
+
+
+def test_manual_commands_are_quoted(tmp_path):
+    lines = videorepo.manual_github_commands(tmp_path / "mi vídeo ñ")
+    assert any("'" in line and "mi vídeo ñ" in line for line in lines)
+    assert any("--private" in line and "--public" not in line for line in lines)
