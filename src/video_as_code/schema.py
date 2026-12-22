@@ -111,6 +111,8 @@ def load_yaml(path: str | Path, data: Optional[dict] = None) -> ProjectDoc:
         bin_data = []
     lock = sources_lock.read(source_dir)
     links_lock = sources_lock.read_links(source_dir)
+    if project.cover is not None:  # fetched, checked and probed as any bin clip
+        bin_data = [*bin_data, {"id": COVER_ID, **project.cover}]
     bin_clips = [
         c for c in (_parse_bin_clip(item, source_dir, project, lock, links_lock, errors) for item in bin_data) if c
     ]
@@ -172,6 +174,9 @@ def load_yaml(path: str | Path, data: Optional[dict] = None) -> ProjectDoc:
         melt_transitions=melt_transitions,
     )
 
+
+# the bin clip `project.cover` makes
+COVER_ID = "project_cover"
 
 _MLT_DUST_PICTURES = ("dust1", "dust2", "dust3", "dust4", "dust5")
 
@@ -316,7 +321,31 @@ def load_and_resolve(path: str | Path, part: Optional[str] = None) -> ResolvedPr
         doc = scenes_mod.compile_scenes(doc, doc.scenes_raw, errors)
         if errors:
             raise ValidationErrors(errors)
+    if doc.project.cover is not None:
+        _add_cover(doc)
     return validate_and_resolve(doc)
+
+
+def _add_cover(doc: ProjectDoc) -> None:
+    """`project.cover:`, one frame long on a track of its own above every
+    other (after `scenes:` has made its own): what a gallery such as Google
+    Photos shows as the video's thumbnail. It moves and lengthens nothing."""
+    frame = 1 / resolve_fps(doc.project.fps).fps
+    placement = ClipPlacementSpec(clip=COVER_ID, start=0.0, duration=frame)
+    doc.tracks.append(TrackSpec(type="video", name="project cover", clips=[placement]))
+
+
+def _parse_cover(raw, errors: list[str]) -> Optional[dict]:
+    """`project.cover` -> the keys of its bin clip: a picture's path, or a
+    map with one of `path`, `source` (the album) and `url`."""
+    if raw is None:
+        return None
+    if isinstance(raw, str) and raw.strip():
+        return {"path": raw}
+    if isinstance(raw, dict) and len(raw) == 1 and set(raw) <= {"path", "source", "url"} and all(raw.values()):
+        return dict(raw)
+    errors.append(msg("validation.cover_invalid", cover=raw))
+    return None
 
 
 def _parse_project(data: dict, errors: list[str]) -> ProjectSpec:
@@ -351,6 +380,7 @@ def _parse_project(data: dict, errors: list[str]) -> ProjectSpec:
         errors.append(msg("validation.loudness_invalid", ctx="project", value=loudness))
         loudness = None
     youtube = _parse_publish(data.get("publish"), str(data["title"]), errors)
+    cover = _parse_cover(data.get("cover"), errors)
     return ProjectSpec(
         id=str(data["id"]),
         title=str(data["title"]),
@@ -358,6 +388,7 @@ def _parse_project(data: dict, errors: list[str]) -> ProjectSpec:
         width=int(data["width"]),
         height=int(data["height"]),
         colorspace=colorspace,
+        cover=cover,
         default_image_duration=float(data.get("default_image_duration", 4.0)),
         notes=str(data["notes"]) if data.get("notes") is not None else None,
         album_url=album_url,
