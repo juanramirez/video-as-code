@@ -279,6 +279,8 @@ def build(reference: str) -> dict:
         "notes": STRING,
         "sources": _ref("sources"),
         "publish": _ref("publish"),
+        "cover": {"anyOf": [STRING, {"type": "object", "additionalProperties": False, "minProperties": 1, "maxProperties": 1,
+                                     "properties": {"path": STRING, "source": _ref("source"), "url": {"anyOf": [STRING, _array(STRING, min_items=1)]}}}]},
     }, project_docs, required=("id", "title", "fps", "width", "height"))
 
     # bin:

@@ -52,6 +52,9 @@ class ProjectSpec:
     width: int
     height: int
     colorspace: int = 709
+    # `project.cover`: the picture shown as the video's first frame, as the
+    # keys of the bin clip it becomes (`path`, `source` or `url`)
+    cover: Optional[dict] = None
     default_image_duration: float = 4.0
     notes: Optional[str] = None
     # `project.sources`: where bin clips with `source:` come from (see

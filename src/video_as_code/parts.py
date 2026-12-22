@@ -90,6 +90,8 @@ def resolve(path: str | Path, part: Optional[str] = None) -> ResolvedProject:
     if not isinstance(data.get("project"), dict):
         raise ValidationErrors([msg("validation.project_section_missing", path=main)])
     project_raw = data["project"]
+    if project_raw.get("cover") is not None:  # (each part would take it as its own)
+        raise ValidationErrors([msg("validation.cover_with_parts", path=main)])
     resolved = _resolve_file(main, data, project_raw, None, (main,), "", main.parent)
     _number(resolved, deterministic_project_id(project_raw))
     if part is None:

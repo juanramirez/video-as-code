@@ -949,6 +949,43 @@
      ],
      "description": "Where `video-as-code publish` puts the rendered video: for now `youtube:` (below).",
      "markdownDescription": "Where `video-as-code publish` puts the rendered video: for now `youtube:` (below)."
+    },
+    "cover": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "minProperties": 1,
+       "maxProperties": 1,
+       "properties": {
+        "path": {
+         "type": "string"
+        },
+        "source": {
+         "$ref": "#/definitions/source"
+        },
+        "url": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "description": "A picture shown as the video's first frame, which galleries such as Google Photos use as its thumbnail: a path (relative to the YAML), `{source: ...}` (an item of the album) or `{url: ...}`. It covers one frame, above every track; length and sound stay as they are. One the size of the canvas fills it. Not with `parts:`.",
+     "markdownDescription": "A picture shown as the video's first frame, which galleries such as Google Photos use as its thumbnail: a path (relative to the YAML), `{source: ...}` (an item of the album) or `{url: ...}`. It covers one frame, above every track; length and sound stay as they are. One the size of the canvas fills it. Not with `parts:`."
     }
    },
    "additionalProperties": false,

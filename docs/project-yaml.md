@@ -47,6 +47,7 @@ couldn't match, for a person to review).
 | `width`, `height` | *(required)* | Canvas size in pixels. |
 | `colorspace` | `709` | Colour matrix of the output (`709` HD, `601` SD). |
 | `default_image_duration` | `4.0` | Length of a still image's producer. A still placed for longer than this is cut short at it: raise it if a still has to stay on screen longer. |
+| `cover` | - | A picture shown as the video's first frame, which galleries such as Google Photos use as its thumbnail: a path (relative to the YAML), `{source: ...}` (an item of the album) or `{url: ...}`. It covers one frame, above every track; length and sound stay as they are. One the size of the canvas fills it. Not with `parts:`. |
 | `loudness` | - | Even loudness: every clip with sound on an audio track brought to this many LUFS (`-16`; `-14` is what YouTube plays at, `-23` broadcast) by a fixed gain, from its own measured loudness (EBU R128). Its peak kept under -1 dBTP and the boost under 20 dB, so a clip that can't reach it stays quieter. A clip's own `gain:` applies on top. |
 | `notes` | - | Free text, kept in the generated project. |
 | `sources` | - | Where clips come from and how the downloaded files are kept (below). |
