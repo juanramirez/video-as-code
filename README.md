@@ -103,6 +103,18 @@ the machine overloaded) is rendered once more, and a second short one stops
 the render rather than join a video with frames missing; a segment cached
 short is rendered again.
 
+**If the machine goes off halfway** (a reboot, a flat battery), run the
+same command again. A file only gets its real name once it's whole, so
+nothing half written is taken for finished, and an earlier video of the
+same name stays until the new one is complete. What was done is kept:
+`fetch` downloads only what's missing (an item caught halfway starts
+over), finished `derive:` clips aren't generated again, an `upscale:` goes
+on from its last frame, and `render --split` reuses every finished segment
+and the sound - without `--split` the render starts from zero. Temporary
+folders the cut run left are removed by the next one. Keep the project out
+of `/tmp`: what's cached next to it goes with it. Nothing restarts by
+itself after a reboot.
+
 `video-as-code import` recognizes everything this generator knows how to produce
 (video/audio tracks, trimmed clips, fade to/from black, volume fades,
 per-clip mute, audio pan, speed changes (forward or reverse), title
@@ -411,7 +423,10 @@ album items (Google Photos' own animations are ~800x600) that would look
 blurry full screen. It runs `realesrgan-ncnn-vulkan` on any Vulkan
 device, an integrated GPU included, but slowly there - a minute or two
 per frame - so it's limited to stills and gifs (a gif's repeated frames
-are upscaled once, and its per-frame delays are kept). `fetch` offers to
+are upscaled once, and its per-frame delays are kept). Each frame is kept
+as soon as it's done, so a clip cut halfway isn't started over; one that
+takes over 10 minutes is taken as hung (it happens to the GPU), killed and
+run again, three times at most. `fetch` offers to
 download it when a project needs it (or run `video-as-code
 install-upscaler`: a pinned release, checked against its sha256, into
 `~/.local/share/video-as-code/realesrgan/`); `VIDEO_AS_CODE_REALESRGAN`

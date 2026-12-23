@@ -129,6 +129,7 @@ def test_render_runs_melt_under_c_locale(tmp_path: Path, assets_dir: Path, monke
 
     def fake_run(cmd, **kwargs):
         seen["env"] = kwargs.get("env")
+        Path(cmd[cmd.index("-consumer") + 1].removeprefix("avformat:")).write_bytes(b"video")
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
     monkeypatch.setattr(cli.subprocess, "run", fake_run)

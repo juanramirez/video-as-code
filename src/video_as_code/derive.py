@@ -29,7 +29,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import probe, sources_lock
+from . import durable, probe, sources_lock
 from . import openshot_effects as openshot_mod
 from . import upscale as upscale_mod
 from .errors import KdenliveAsCodeError
@@ -139,7 +139,7 @@ def is_current(output: Path, input_path: Path) -> bool:
     if recorded.get("mtime_ns") == now["mtime_ns"]:
         return True
     if recorded.get("sha256") and recorded["sha256"] == _sha256(input_path):
-        sidecar.write_text(json.dumps({**recorded, **now}), encoding="utf-8")
+        durable.write_text(sidecar, json.dumps({**recorded, **now}))
         return True
     return False
 
@@ -614,10 +614,9 @@ def generate(
         for path in intermediates:
             path.unlink(missing_ok=True)
     tmp.replace(output)
-    _sidecar(output).write_text(
+    durable.write_text(_sidecar(output),
         json.dumps({"input": input_path.name, **_identity(input_path), "sha256": _sha256(input_path),
                     **({"project": owner} if owner else {})}),
-        encoding="utf-8",
     )
     # (matched on the exact "<id>-<10 hex>." shape, so clip "a" never
     # touches clip "a-b"'s files)

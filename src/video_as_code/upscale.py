@@ -34,6 +34,7 @@ import zipfile
 from pathlib import Path
 from typing import Callable, Optional
 
+from . import durable
 from .errors import KdenliveAsCodeError
 from .i18n import msg
 
@@ -46,7 +47,9 @@ _ENV = "VIDEO_AS_CODE_REALESRGAN"
 _RELEASE_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-ubuntu.zip"
 _RELEASE_SHA256 = "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96"
 RELEASE_SIZE_MB = 47
-_TIMEOUT_PER_FRAME_S = 1800
+# a frame takes seconds, minutes without a GPU; ncnn-vulkan can hang for good, so it's killed and run again
+_TIMEOUT_PER_FRAME_S = 600
+_ATTEMPTS = 3
 
 
 class UpscaleError(KdenliveAsCodeError):
@@ -118,6 +121,23 @@ def _sha1(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()
 
 
+def _one_frame(clip_id: str, binary: Path, frame: Path, target: Path) -> None:
+    part = durable.unfinished(target)
+    command = [str(binary), "-i", str(frame), "-o", str(part),
+               "-n", _MODEL, "-s", str(FACTOR), "-m", str(binary.parent / "models")]
+    for attempt in range(1, _ATTEMPTS + 1):
+        try:
+            run = subprocess.run(command, capture_output=True, text=True, timeout=_TIMEOUT_PER_FRAME_S)
+            break
+        except subprocess.TimeoutExpired:
+            if attempt == _ATTEMPTS:
+                raise
+    if run.returncode != 0 or not part.is_file():
+        detail = (run.stderr.strip().splitlines() or ["?"])[-1]
+        raise UpscaleError(msg("upscale.failed", id=clip_id, detail=detail))
+    part.replace(target)
+
+
 def upscale(
     clip_id: str,
     input_path: Path,
@@ -131,11 +151,9 @@ def upscale(
     if binary is None or not binary.is_file():
         raise UpscaleError(msg("upscale.missing", id=clip_id, env=_ENV))
     is_gif = output.suffix.lower() == ".gif"
-    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-        frames_in = Path(tmp) / "in"
-        frames_out = Path(tmp) / "out"
+    with durable.scratch_dir(output.parent) as tmp:
+        frames_in = tmp / "in"
         frames_in.mkdir()
-        frames_out.mkdir()
         # every frame as composited (a gif frame may only hold what changed)
         extract = ["ffmpeg", "-v", "error", "-i", str(input_path), "-fps_mode", "passthrough"]
         if not is_gif:
@@ -146,19 +164,24 @@ def upscale(
         unique: dict[str, Path] = {}
         for frame in frames:
             unique.setdefault(_sha1(frame), frame)
+        # kept until the whole clip is done: after a render cut, only the missing frames. Named by each
+        # frame's content, so a changed input never reuses one. (The leading dot: derive's cleanup of old
+        # generations leaves it alone.)
+        frames_out = output.with_name(f".{output.name}.upscale")
+        frames_out.mkdir(exist_ok=True)
+
+        def done(digest: str) -> Path:
+            return frames_out / f"{digest}-{_MODEL}-x{FACTOR}.png"
+
         for n, (digest, frame) in enumerate(unique.items(), start=1):
+            if done(digest).is_file():
+                continue
             report(msg("upscale.frame", id=clip_id, n=n, total=len(unique)))
-            run = subprocess.run(
-                [str(binary), "-i", str(frame), "-o", str(frames_out / f"{digest}.png"),
-                 "-n", _MODEL, "-s", str(FACTOR), "-m", str(binary.parent / "models")],
-                capture_output=True, text=True, timeout=_TIMEOUT_PER_FRAME_S,
-            )
-            if run.returncode != 0 or not (frames_out / f"{digest}.png").is_file():
-                detail = (run.stderr.strip().splitlines() or ["?"])[-1]
-                raise UpscaleError(msg("upscale.failed", id=clip_id, detail=detail))
-        upscaled = [frames_out / f"{_sha1(frame)}.png" for frame in frames]
+            _one_frame(clip_id, binary, frame, done(digest))
+        upscaled = [done(_sha1(frame)) for frame in frames]
         if not is_gif:
             shutil.copyfile(upscaled[0], output)
+            shutil.rmtree(frames_out)
             return
         try:
             from PIL import Image
@@ -169,3 +192,4 @@ def upscale(
             delays = [100] * len(frames)  # (no usable timing: gif's own default)
         images = [Image.open(p).convert("RGB") for p in upscaled]
         images[0].save(output, save_all=True, append_images=images[1:], duration=delays, loop=0, disposal=2)
+        shutil.rmtree(frames_out)
