@@ -641,7 +641,10 @@ def render(
         audio = cache_dir / (f"{_SEGMENT_PREFIX}audio_{first_frame:06d}_{last_frame:06d}.wav" if stretch
                              else f"{_SEGMENT_PREFIX}audio.wav")
         audio_key = segment_key(audio_root, base, [f"{first_frame}-{last_frame}", "audio pcm_s16le"], audio=True)
-        audio_proc = None
+        audio_proc = keeper = None
+        # (a whole one: the join's -shortest would cut the picture to a short sound)
+        num, den = frame_rate(root)
+        wanted_s = (frames - 0.5) * den / num  # (half a frame's leeway for the audio's own rounding)
         if audio.exists() and _read(audio.with_suffix(".key")) == audio_key:
             report(msg("split.audio_cached"))
         else:
@@ -655,7 +658,20 @@ def render(
                  f"in={first_frame}", f"out={last_frame}"],
                 cap(1024),
             )
+            audio.with_suffix(".key").unlink(missing_ok=True)
             audio_proc = subprocess.Popen(audio_cmd, stdout=audio_log, stderr=subprocess.STDOUT, env=env)
+
+            def keep_sound() -> None:
+                # as soon as it's done, not after the picture: a render cut in between keeps it
+                if audio_proc.wait() != 0 or not (tmp / "audio.wav").exists():
+                    return
+                got_s = audio_seconds(tmp / "audio.wav")
+                if got_s is None or got_s >= wanted_s:
+                    shutil.move(str(tmp / "audio.wav"), audio)
+                    audio.with_suffix(".key").write_text(audio_key, encoding="utf-8")
+
+            keeper = threading.Thread(target=keep_sound, daemon=True)
+            keeper.start()
 
         parts = []
         try:
@@ -705,30 +721,32 @@ def render(
         except BaseException:
             if audio_proc is not None:
                 audio_proc.kill()
+                keeper.join()
             progress.finish("failed")
             raise
 
         if audio_proc is not None:
             progress.phase("audio")
             report(msg("split.audio_wait"))
-            if _wait_for_audio(audio_proc, [tmp / "audio.log", tmp / "audio.wav"]) != 0 or not (tmp / "audio.wav").exists():
+            failed = _wait_for_audio(audio_proc, [tmp / "audio.log", tmp / "audio.wav", audio]) != 0
+            keeper.join()
+            if not failed and _read(audio.with_suffix(".key")) != audio_key:  # not kept: missing, or short
+                if not (tmp / "audio.wav").exists():
+                    failed = True
+                else:  # rendered once more, then an error
+                    report(msg("split.audio_retry", got=round(audio_seconds(tmp / "audio.wav"), 3), want=round(frames * den / num, 3)))
+                    with (tmp / "audio.log").open("wb") as again:
+                        subprocess.run(audio_cmd, stdout=again, stderr=subprocess.STDOUT, env=env)
+                    got_s = audio_seconds(tmp / "audio.wav")
+                    if got_s is None or got_s < wanted_s:
+                        progress.finish("failed")
+                        raise SplitRenderError(msg("split.audio_short", got=got_s, want=round(frames * den / num, 3)))
+                    shutil.move(str(tmp / "audio.wav"), audio)
+                    audio.with_suffix(".key").write_text(audio_key, encoding="utf-8")
+            if failed:
                 detail = (tmp / "audio.log").read_text(errors="replace").strip()[-300:]
                 progress.finish("failed")
                 raise SplitRenderError(msg("split.audio_failed", detail=detail))
-            # the join's -shortest would cut the picture to a short sound: rendered once more, then an error
-            num, den = frame_rate(root)
-            wanted_s = (frames - 0.5) * den / num  # (half a frame's leeway for the audio's own rounding)
-            got_s = audio_seconds(tmp / "audio.wav")
-            if got_s is not None and got_s < wanted_s:
-                report(msg("split.audio_retry", got=round(got_s, 3), want=round(frames * den / num, 3)))
-                with (tmp / "audio.log").open("wb") as again:
-                    subprocess.run(audio_cmd, stdout=again, stderr=subprocess.STDOUT, env=env)
-                got_s = audio_seconds(tmp / "audio.wav")
-                if got_s is None or got_s < wanted_s:
-                    progress.finish("failed")
-                    raise SplitRenderError(msg("split.audio_short", got=got_s, want=round(frames * den / num, 3)))
-            shutil.move(str(tmp / "audio.wav"), audio)
-            audio.with_suffix(".key").write_text(audio_key, encoding="utf-8")
 
         # segments of an earlier plan (the project changed, or the budget) -
         # not after a stretch: the whole render's others are still good
