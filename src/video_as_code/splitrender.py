@@ -661,12 +661,14 @@ def render(
             audio.with_suffix(".key").unlink(missing_ok=True)
             audio_proc = subprocess.Popen(audio_cmd, stdout=audio_log, stderr=subprocess.STDOUT, env=env)
 
+            measured: list[Optional[float]] = []  # its length, once
+
             def keep_sound() -> None:
                 # as soon as it's done, not after the picture: a render cut in between keeps it
                 if audio_proc.wait() != 0 or not (tmp / "audio.wav").exists():
                     return
-                got_s = audio_seconds(tmp / "audio.wav")
-                if got_s is None or got_s >= wanted_s:
+                measured.append(audio_seconds(tmp / "audio.wav"))
+                if measured[0] is None or measured[0] >= wanted_s:
                     shutil.move(str(tmp / "audio.wav"), audio)
                     durable.write_text(audio.with_suffix(".key"), audio_key)
 
@@ -734,7 +736,7 @@ def render(
                 if not (tmp / "audio.wav").exists():
                     failed = True
                 else:  # rendered once more, then an error
-                    report(msg("split.audio_retry", got=round(audio_seconds(tmp / "audio.wav"), 3), want=round(frames * den / num, 3)))
+                    report(msg("split.audio_retry", got=round(measured[0], 3), want=round(frames * den / num, 3)))
                     with (tmp / "audio.log").open("wb") as again:
                         subprocess.run(audio_cmd, stdout=again, stderr=subprocess.STDOUT, env=env)
                     got_s = audio_seconds(tmp / "audio.wav")
