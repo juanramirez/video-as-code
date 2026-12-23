@@ -668,7 +668,7 @@ def render(
                 got_s = audio_seconds(tmp / "audio.wav")
                 if got_s is None or got_s >= wanted_s:
                     shutil.move(str(tmp / "audio.wav"), audio)
-                    audio.with_suffix(".key").write_text(audio_key, encoding="utf-8")
+                    durable.write_text(audio.with_suffix(".key"), audio_key)
 
             keeper = threading.Thread(target=keep_sound, daemon=True)
             keeper.start()
@@ -715,7 +715,7 @@ def render(
                     report(msg("split.segment_retry", first=seg.first, last=seg.last, got=got, want=seg.frames))
                 # only a finished segment enters the cache
                 shutil.move(str(rendered_part), part)
-                part.with_suffix(".key").write_text(key, encoding="utf-8")
+                durable.write_text(part.with_suffix(".key"), key)
                 if rendered is not None:
                     rendered.append(seg)
         except BaseException:
@@ -742,7 +742,7 @@ def render(
                         progress.finish("failed")
                         raise SplitRenderError(msg("split.audio_short", got=got_s, want=round(frames * den / num, 3)))
                     shutil.move(str(tmp / "audio.wav"), audio)
-                    audio.with_suffix(".key").write_text(audio_key, encoding="utf-8")
+                    durable.write_text(audio.with_suffix(".key"), audio_key)
             if failed:
                 detail = (tmp / "audio.log").read_text(errors="replace").strip()[-300:]
                 progress.finish("failed")

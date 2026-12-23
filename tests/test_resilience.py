@@ -2,13 +2,14 @@
 finished, and running the same command again picks up where it can."""
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 from pathlib import Path
 
 import pytest
 
-from video_as_code import cli, splitrender
+from video_as_code import cli, durable, sources_lock, splitrender
 from test_render_stretch import project  # noqa: F401  (a fixture)
 
 
@@ -58,3 +59,26 @@ def test_the_sound_is_kept_as_soon_as_it_is_done_not_at_the_end(project, tmp_pat
     capsys.readouterr()
     assert cli.main(command) == 0
     assert "Sound: unchanged" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["lock", "segment key"])
+def test_a_write_cut_halfway_leaves_the_file_as_it_was(tmp_path, monkeypatch, name):
+    path = tmp_path / sources_lock.LOCK_NAME
+    if name == "lock":
+        def write(value):
+            sources_lock.write(tmp_path, {"a.jpg": {"media_id": value}})
+    else:
+        def write(value):
+            durable.write_text(path, value)
+    write("first")
+    before = path.read_text(encoding="utf-8")
+
+    def cut(*args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(os, "fsync", cut)  # (the power goes before it's all on disk)
+    with pytest.raises(KeyboardInterrupt):
+        write("second")
+
+    assert path.read_text(encoding="utf-8") == before
+    assert list(tmp_path.iterdir()) == [path]

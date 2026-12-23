@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import derive, gphotos, links, sources_lock
+from . import derive, durable, gphotos, links, sources_lock
 from .errors import KdenliveAsCodeError
 from .i18n import msg
 from .models import BinClipSpec, ProjectDoc
@@ -179,7 +179,7 @@ class _AlbumIndex:
 
     def _save_names(self) -> None:
         self._names_cache_path.parent.mkdir(parents=True, exist_ok=True)
-        self._names_cache_path.write_text(json.dumps(self._names, indent=0, sort_keys=True), encoding="utf-8")
+        durable.write_text(self._names_cache_path, json.dumps(self._names, indent=0, sort_keys=True))
 
 
 def fetch(
