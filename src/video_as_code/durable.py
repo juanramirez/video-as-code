@@ -4,8 +4,14 @@ name is always whole."""
 from __future__ import annotations
 
 import os
-
+import re
+import shutil
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
+
+_SCRATCH = re.compile(r"tmp-(\d+)-")
 
 
 def unfinished(path: Path) -> Path:
@@ -28,3 +34,26 @@ def write_text(path: Path, text: str) -> None:
     except BaseException:
         part.unlink(missing_ok=True)
         raise
+
+
+@contextmanager
+def scratch_dir(parent: Path) -> Iterator[Path]:
+    """A temporary folder in `parent`, removed on the way out - and, when
+    the process that made one was cut before that, by the next one here.
+    Its name says whose it is: several renders can share `parent`."""
+    for old in parent.iterdir():
+        made_by = _SCRATCH.match(old.name)
+        if made_by and old.is_dir() and not _running(int(made_by.group(1))):
+            shutil.rmtree(old, ignore_errors=True)
+    with tempfile.TemporaryDirectory(dir=parent, prefix=f"tmp-{os.getpid()}-") as name:
+        yield Path(name)
+
+
+def _running(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        pass  # (someone else's)
+    return True

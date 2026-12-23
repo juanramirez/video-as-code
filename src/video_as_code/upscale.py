@@ -151,8 +151,8 @@ def upscale(
     if binary is None or not binary.is_file():
         raise UpscaleError(msg("upscale.missing", id=clip_id, env=_ENV))
     is_gif = output.suffix.lower() == ".gif"
-    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
-        frames_in = Path(tmp) / "in"
+    with durable.scratch_dir(output.parent) as tmp:
+        frames_in = tmp / "in"
         frames_in.mkdir()
         # every frame as composited (a gif frame may only hold what changed)
         extract = ["ffmpeg", "-v", "error", "-i", str(input_path), "-fps_mode", "passthrough"]

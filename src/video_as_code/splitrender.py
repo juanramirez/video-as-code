@@ -634,8 +634,7 @@ def render(
     cache_dir.mkdir(parents=True, exist_ok=True)
     progress = Progress(output, frames)
 
-    with tempfile.TemporaryDirectory(dir=cache_dir) as tmp_name:
-        tmp = Path(tmp_name)
+    with durable.scratch_dir(cache_dir) as tmp:
         # sound: one run over the whole length, alongside the picture
         audio_root = trim(root, first_frame, last_frame, audio_only=True)
         audio = cache_dir / (f"{_SEGMENT_PREFIX}audio_{first_frame:06d}_{last_frame:06d}.wav" if stretch

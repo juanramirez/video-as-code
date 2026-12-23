@@ -134,3 +134,29 @@ def test_a_hung_upscale_is_killed_and_tried_again(esrgan, monkeypatch):
     upscale.upscale("a", gif, folder / "a-0123456789.gif")
 
     assert calls() == 4  # the hung one, and the three
+
+
+def test_the_temporary_folders_of_a_run_that_was_cut_are_removed(tmp_path):
+    ended = subprocess.Popen([sys.executable, "-c", "pass"])
+    ended.wait()
+    orphan = tmp_path / f"tmp-{ended.pid}-orphan"
+    running = tmp_path / f"tmp-{os.getppid()}-running"
+    other = tmp_path / "tmpxyz"
+    for folder in (orphan, running, other):
+        folder.mkdir()
+
+    with durable.scratch_dir(tmp_path) as mine:
+        assert mine.is_dir() and mine.parent == tmp_path
+
+    assert sorted(tmp_path.iterdir()) == sorted([running, other])
+
+
+def test_a_split_render_removes_what_a_cut_one_left(project, tmp_path):
+    ended = subprocess.Popen([sys.executable, "-c", "pass"])
+    ended.wait()
+    orphan = tmp_path / splitrender.CACHE_DIR / f"tmp-{ended.pid}-orphan"
+    orphan.mkdir(parents=True)
+
+    assert cli.main(["render", str(project), "-o", str(tmp_path / "video.mp4"), "--split"]) == 0
+
+    assert not orphan.exists()
