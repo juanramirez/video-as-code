@@ -53,7 +53,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import probe
+from . import durable, probe
 from .errors import KdenliveAsCodeError
 from .i18n import msg
 
@@ -747,12 +747,13 @@ def render(
         run = subprocess.run(
             ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(list_path), "-i", str(audio),
              "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest",
-             "-movflags", "+faststart", str(output)],
+             "-movflags", "+faststart", str(durable.unfinished(output))],
             capture_output=True, text=True,
         )
         if run.returncode != 0:
             progress.finish("failed")
             raise SplitRenderError(msg("split.concat_failed", detail=run.stderr.strip()[-300:]))
+        durable.unfinished(output).replace(output)
     progress.finish()
     return segments
 

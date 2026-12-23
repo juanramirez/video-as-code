@@ -18,6 +18,7 @@ from typing import Optional
 
 import yaml
 
+from . import durable
 from . import (
     autoprune, doctor, fetch, fetch_resolve, gallery, gltransitions, gphotos,
     i18n, lumas, mltdata, osp, parts, probe, provenance, proxies, reverse, sources_lock,
@@ -511,14 +512,15 @@ def cmd_render(args: argparse.Namespace) -> int:
             ET.ElementTree(splitrender.trim(root, *stretch)).write(source, encoding="utf-8", xml_declaration=True)
             limits = [f"in={stretch[0]}", f"out={stretch[1]}"]
         result = subprocess.run(
-            [melt, str(source), "-consumer", f"avformat:{output}", *limits],
+            [melt, str(source), "-consumer", f"avformat:{durable.unfinished(output)}", *limits],
             capture_output=True,
             text=True,
             env=env,
         )
-        if result.returncode != 0:
+        if result.returncode != 0 or not durable.unfinished(output).exists():
             print(msg("cli.render_failed", path=output, stderr=result.stderr.strip()), file=sys.stderr)
             return 1
+        durable.unfinished(output).replace(output)
 
     print(msg("cli.render_done", output=output, frames=frames, fps=resolved.fps.fps))
     if args.keep_kdenlive:
