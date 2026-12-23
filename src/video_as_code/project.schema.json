@@ -1099,6 +1099,11 @@
      "description": "Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so `crop` works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side.\n\nExample: `180`",
      "markdownDescription": "Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so `crop` works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side.\n\nExample: `180`"
     },
+    "mirror": {
+     "type": "boolean",
+     "description": "Flip the picture left to right, after `rotate` and before the rest (so `crop` works on the flipped picture): for a selfie saved mirrored, with its writing backwards.\n\nExample: `true`",
+     "markdownDescription": "Flip the picture left to right, after `rotate` and before the rest (so `crop` works on the flipped picture): for a selfie saved mirrored, with its writing backwards.\n\nExample: `true`"
+    },
     "trim": {
      "type": "array",
      "items": {
