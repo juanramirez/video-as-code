@@ -3288,3 +3288,112 @@ timeline:
     outlined = _mean_rgb(render("outlined", "outline: 4, outline_color: [255, 0, 0, 255]"), timestamp=0.5)
     assert sum(bold) > 1.15 * sum(plain), f"bold should put down more ink: {plain=} {bold=}"
     assert outlined[0] - outlined[1] > 3 * (plain[0] - plain[1]) + 2, f"expected a red outline: {plain=} {outlined=}"
+
+
+@pytest.mark.parametrize("fade", ["fade_in", "fade_out"])
+def test_a_fade_over_another_track_is_a_linear_crossfade(tmp_path: Path, assets_dir: Path, melt_with_qtblend, fade):
+    """Halfway through a fade on an upper track the frame is half of each
+    picture. Scaling both the upper clip's colour and its alpha gave 1/4 of
+    it plus 1/2 of the one below: a dip in brightness at every boundary."""
+    yaml_path = tmp_path / "project.yaml"
+    yaml_path.write_text(
+        f"""
+project: {{id: p1, title: T, fps: 25, width: 320, height: 240}}
+bin:
+  - id: red
+    path: {assets_dir / "photo.png"}
+  - id: blue
+    path: {assets_dir / "photo2.png"}
+timeline:
+  tracks:
+    - type: video
+      name: under
+      clips:
+        - {{clip: red, start: 0, duration: 2}}
+    - type: video
+      name: over
+      clips:
+        - {{clip: blue, start: 0, duration: 2, {fade}: 2.0}}
+""",
+        encoding="utf-8",
+    )
+    kdenlive_path = tmp_path / "project.kdenlive"
+    xmlgen.write(load_and_resolve(yaml_path), kdenlive_path)
+    rendered = tmp_path / "rendered.mp4"
+    result = _run_melt(melt_with_qtblend, [str(kdenlive_path), "-consumer", f"avformat:{rendered}"])
+    _assert_no_fatal_load_error(result)
+
+    for t, blue_share in ((0.5, 0.25), (1.0, 0.5), (1.5, 0.75)):
+        if fade == "fade_out":
+            blue_share = 1 - blue_share
+        r, _g, b = _mean_rgb(rendered, timestamp=t)
+        assert r == pytest.approx(255 * (1 - blue_share), abs=15), f"at {t} s: red={r:.0f} blue={b:.0f}"
+        assert b == pytest.approx(255 * blue_share, abs=15), f"at {t} s: red={r:.0f} blue={b:.0f}"
+
+
+def test_a_fade_in_from_black_is_linear(tmp_path: Path, assets_dir: Path, melt_with_qtblend):
+    """Over nothing, halfway through a fade is half the picture's light."""
+    yaml_path = tmp_path / "project.yaml"
+    yaml_path.write_text(
+        f"""
+project: {{id: p1, title: T, fps: 25, width: 320, height: 240}}
+bin:
+  - id: red
+    path: {assets_dir / "photo.png"}
+timeline:
+  tracks:
+    - type: video
+      clips:
+        - {{clip: red, start: 0, duration: 3, fade_in: 2.0}}
+""",
+        encoding="utf-8",
+    )
+    kdenlive_path = tmp_path / "project.kdenlive"
+    xmlgen.write(load_and_resolve(yaml_path), kdenlive_path)
+    rendered = tmp_path / "rendered.mp4"
+    result = _run_melt(melt_with_qtblend, [str(kdenlive_path), "-consumer", f"avformat:{rendered}"])
+    _assert_no_fatal_load_error(result)
+    for t, share in ((0.5, 0.25), (1.0, 0.5), (1.5, 0.75), (2.5, 1.0)):
+        r, _g, _b = _mean_rgb(rendered, timestamp=t)
+        assert r == pytest.approx(255 * share, abs=15), f"at {t} s: red={r:.0f}"
+
+
+@pytest.mark.parametrize("effect", [
+    'chroma_key: "#00ff00"',
+    "color_grade: {gain: [1, 1, 1]}",
+    "ken_burns_from: [0, 0, 100, 100], ken_burns_to: [0, 0, 100, 100]",
+    "focus_rect: [25, 25, 50, 50]",
+    "overlay_text: hola",
+    "position: [0, 0], size: [320, 240]",
+])
+def test_a_crossfade_survives_the_clips_other_effects(tmp_path: Path, assets_dir: Path, melt_with_qtblend, effect):
+    """The fade lives in the alpha channel: a later filter must not undo it."""
+    yaml_path = tmp_path / "project.yaml"
+    yaml_path.write_text(
+        f"""
+project: {{id: p1, title: T, fps: 25, width: 320, height: 240}}
+bin:
+  - id: red
+    path: {assets_dir / "photo.png"}
+  - id: blue
+    path: {assets_dir / "photo2.png"}
+timeline:
+  tracks:
+    - type: video
+      name: under
+      clips:
+        - {{clip: red, start: 0, duration: 2}}
+    - type: video
+      name: over
+      clips:
+        - {{clip: blue, start: 0, duration: 2, fade_in: 2.0, {effect}}}
+""",
+        encoding="utf-8",
+    )
+    kdenlive_path = tmp_path / "project.kdenlive"
+    xmlgen.write(load_and_resolve(yaml_path), kdenlive_path)
+    rendered = tmp_path / "rendered.mp4"
+    result = _run_melt(melt_with_qtblend, [str(kdenlive_path), "-consumer", f"avformat:{rendered}"])
+    _assert_no_fatal_load_error(result)
+    r, _g, b = _mean_rgb_at_x(rendered, 1.0, 0.8)
+    assert r == pytest.approx(128, abs=20) and b == pytest.approx(128, abs=20), f"red={r:.0f} blue={b:.0f}"

@@ -1599,13 +1599,13 @@
     },
     "fade_in": {
      "type": "number",
-     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence.",
-     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence."
+     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence.",
+     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence."
     },
     "fade_out": {
      "type": "number",
-     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence.",
-     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence."
+     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence.",
+     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence."
     },
     "fade_in_level": {
      "type": "number",

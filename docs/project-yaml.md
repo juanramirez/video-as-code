@@ -213,7 +213,7 @@ required.
 
 | Key | Meaning |
 |---|---|
-| `fade_in`, `fade_out` | Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence. |
+| `fade_in`, `fade_out` | Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence. |
 | `fade_in_level`, `fade_out_level` | Audio: start the fade-in at / end the fade-out at this level (`0`-`1`) instead of silence. |
 | `gain` | Audio level multiplier (`2.0` = twice as loud). |
 | `loudness` | This clip's own target loudness, in LUFS, instead of `project.loudness`; `false` leaves it as it is. Only on an audio track. |
