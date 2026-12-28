@@ -101,7 +101,8 @@ class DeriveSpec:
     photo (Google's `.MP.jpg`) carries inside it. Then, applied in
     this order: `rotate` (90, 180 or 270 degrees clockwise, of the picture as
     it shows - EXIF orientation applied; then every later operation, `crop`
-    included, works on the turned picture), `trim` (source seconds [start, end)) and `cut` (source
+    included, works on the turned picture), `mirror: true` (flipped left to
+    right, as in a mirror: `crop` and the rest see the flipped picture), `trim` (source seconds [start, end)) and `cut` (source
     seconds [start, end) ranges REMOVED from the middle, picture and sound
     alike; both in the input's own seconds), `crop` (x, y, w, h,
     source pixels), `scale` (w, h; -1 keeps the aspect ratio),
@@ -135,6 +136,9 @@ class DeriveSpec:
     # `rotate`: 90, 180 or 270 degrees clockwise, first of all - for a photo whose
     # EXIF orientation is wrong (the camera's pixels were right; the tag turns them)
     rotate: Optional[int] = None
+    # `mirror`: flipped left to right, after `rotate` and before `crop` - say
+    # a selfie saved mirrored, so that the writing in it reads backwards
+    mirror: bool = False
     fit: Optional[tuple[int, int, str]] = None  # (w, h, "blur" | "black")
     # `fit: {lighten}`: how much to brighten the blurred copy around the
     # picture (0-1: every channel times 1 + 5 x lighten, so its colours

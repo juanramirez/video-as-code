@@ -116,6 +116,7 @@ Then any of these operations, applied in this order:
 |---|---|---|
 | `motion` | `true` | Take the short video inside a phone's motion photo (`.MP.jpg`) instead of the photo; the result is an `.mp4`. |
 | `rotate` | `180` | Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so `crop` works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side. |
+| `mirror` | `true` | Flip the picture left to right, after `rotate` and before the rest (so `crop` works on the flipped picture): for a selfie saved mirrored, with its writing backwards. |
 | `trim` | `[12, 16]` | Keep only these input seconds `[start, end)`. |
 | `cut` | `[[18.44, 20.36]]` | Remove these input-second ranges from the middle, picture and sound alike. |
 | `crop` | `{x: 0, y: 156, w: 4080, h: 2760}` | Keep this rectangle, in input pixels. |
@@ -212,7 +213,7 @@ required.
 
 | Key | Meaning |
 |---|---|
-| `fade_in`, `fade_out` | Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence. |
+| `fade_in`, `fade_out` | Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence. |
 | `fade_in_level`, `fade_out_level` | Audio: start the fade-in at / end the fade-out at this level (`0`-`1`) instead of silence. |
 | `gain` | Audio level multiplier (`2.0` = twice as loud). |
 | `loudness` | This clip's own target loudness, in LUFS, instead of `project.loudness`; `false` leaves it as it is. Only on an audio track. |

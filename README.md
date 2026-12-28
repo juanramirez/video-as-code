@@ -397,7 +397,8 @@ bin:
     derive: {clip: jump, reverse: true}
 ```
 
-Operations, applied in this order: `trim: [start, end]` and `cut:
+Operations, applied in this order: `rotate:` (90, 180 or 270 degrees
+clockwise), `mirror: true` (flipped left to right), `trim: [start, end]` and `cut:
 [[start, end], ...]` (ranges removed from the middle, picture and sound
 alike - both in the input's own seconds), `crop: {x, y,
 w, h}` (source pixels), `scale: [w, h]` (`-1` on one side keeps the aspect

@@ -768,3 +768,34 @@ def test_a_generation_with_no_owner_is_replaced_as_before(tmp_path: Path, assets
     _variant(tmp_path, "b.yaml", assets_dir, 2.0)
     load_and_resolve(tmp_path / "b.yaml")
     assert not old.exists()
+
+
+def test_derive_mirror_flips_left_to_right_after_rotating_and_before_cropping(tmp_path: Path):
+    # 160x120: the left half white, the right half black
+    src = tmp_path / "half.png"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=160x120", "-vf",
+         "drawbox=x=0:y=0:w=80:h=120:color=white:t=fill", "-frames:v", "1", str(src)],
+        check=True,
+    )
+    project = _project(tmp_path, [
+        f"{{id: m, derive: {{path: {src}, mirror: true}}}}",
+        # turned first (white on top), then mirrored: still white on top
+        f"{{id: m90, derive: {{path: {src}, rotate: 90, mirror: true}}}}",
+        # the crop's corner is in the mirrored picture
+        f"{{id: mcrop, derive: {{path: {src}, mirror: true, crop: {{x: 0, y: 0, w: 40, h: 120}}}}}}",
+    ])
+    load_and_resolve(project)
+    bins = _bin(project)
+    w, h, px = _gray_pixels(bins["m"].path)
+    assert (w, h) == (160, 120) and px[60 * w + 10] < 30 and px[60 * w + 150] > 225
+    w, h, px = _gray_pixels(bins["m90"].path)
+    assert (w, h) == (120, 160) and px[10 * w + 60] > 225 and px[150 * w + 60] < 30
+    w, h, px = _gray_pixels(bins["mcrop"].path)
+    assert (w, h) == (40, 120) and max(px) < 30
+
+
+def test_derive_mirror_must_be_true_or_false(tmp_path: Path):
+    project = _project(tmp_path, ["{id: a, derive: {path: a.png, mirror: horizontal}}"])
+    with pytest.raises(Exception, match="derive.mirror"):
+        load_and_resolve(project)

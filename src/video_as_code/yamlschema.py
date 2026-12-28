@@ -304,6 +304,7 @@ def build(reference: str) -> dict:
         "clip": NAME,
         "motion": BOOL,
         "rotate": _enum((90, 180, 270)),
+        "mirror": BOOL,
         "trim": _array(_number(0), 2),
         "cut": _array(_array(_number(0), 2), min_items=1),
         "crop": {"type": "object", "required": ["x", "y", "w", "h"], "additionalProperties": False, "properties": {

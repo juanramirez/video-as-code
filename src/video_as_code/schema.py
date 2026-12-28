@@ -704,7 +704,7 @@ def _parse_derive(
         errors.append(msg("validation.derive_not_a_map", id=clip_id, value=data))
         return None
     n_errors = len(errors)
-    known = {"source", "path", "clip", "motion", "rotate", "trim", "cut", "crop", "scale", "devignette", "fit", "feather", "vignette", "fps", "interpolate", "reverse", "volume", "upscale", "intra", "openshot"}
+    known = {"source", "path", "clip", "motion", "rotate", "mirror", "trim", "cut", "crop", "scale", "devignette", "fit", "feather", "vignette", "fps", "interpolate", "reverse", "volume", "upscale", "intra", "openshot"}
     unknown = set(data) - known
     if unknown:
         errors.append(msg("validation.derive_unknown_keys", id=clip_id, keys=", ".join(sorted(unknown))))
@@ -759,6 +759,9 @@ def _parse_derive(
     rotate = data.get("rotate")
     if rotate is not None and (isinstance(rotate, bool) or rotate not in (90, 180, 270)):
         errors.append(msg("validation.derive_rotate_invalid", id=clip_id, value=rotate))
+    mirror = data.get("mirror", False)
+    if not isinstance(mirror, bool):
+        errors.append(msg("validation.derive_mirror_invalid", id=clip_id, value=mirror))
     devignette = data.get("devignette")
     # the corners' brightness relative to the centre: 1 would be no
     # vignette at all, 0 black corners (nothing left to brighten)
@@ -834,7 +837,7 @@ def _parse_derive(
     if len(errors) > n_errors:
         return None
     if not (
-        motion or rotate or trim or cut or crop or scale or devignette is not None or fit or feather or vignette is not None or fps
+        motion or rotate or mirror or trim or cut or crop or scale or devignette is not None or fit or feather or vignette is not None or fps
         or reverse or volume is not None or upscale or intra or openshot
     ):
         errors.append(msg("validation.derive_does_nothing", id=clip_id))
@@ -849,6 +852,7 @@ def _parse_derive(
         scale=scale,
         devignette=float(devignette) if devignette is not None else None,
         rotate=int(rotate) if rotate is not None else None,
+        mirror=mirror,
         fit=fit,
         fit_lighten=fit_lighten,
         fit_margin=fit_card.get("margin"),

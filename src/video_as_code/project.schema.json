@@ -1099,6 +1099,11 @@
      "description": "Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so `crop` works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side.\n\nExample: `180`",
      "markdownDescription": "Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so `crop` works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side.\n\nExample: `180`"
     },
+    "mirror": {
+     "type": "boolean",
+     "description": "Flip the picture left to right, after `rotate` and before the rest (so `crop` works on the flipped picture): for a selfie saved mirrored, with its writing backwards.\n\nExample: `true`",
+     "markdownDescription": "Flip the picture left to right, after `rotate` and before the rest (so `crop` works on the flipped picture): for a selfie saved mirrored, with its writing backwards.\n\nExample: `true`"
+    },
     "trim": {
      "type": "array",
      "items": {
@@ -1594,13 +1599,13 @@
     },
     "fade_in": {
      "type": "number",
-     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence.",
-     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence."
+     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence.",
+     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence."
     },
     "fade_out": {
      "type": "number",
-     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence.",
-     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence."
+     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence.",
+     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence."
     },
     "fade_in_level": {
      "type": "number",
