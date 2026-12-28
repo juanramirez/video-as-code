@@ -1459,7 +1459,7 @@ for (const pre of document.querySelectorAll("figure > pre, .try-preview pre")) {
 // the two tabs; the last one shown is remembered
 function showTab(tab) {
   for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
-  for (const el of document.querySelectorAll("nav.sections a[data-tab], section[data-tab], aside[data-tab]")) el.classList.toggle("off", el.dataset.tab !== tab);
+  for (const el of document.querySelectorAll("nav.sections a[data-tab], h2.list[data-tab], section[data-tab], aside[data-tab]")) el.classList.toggle("off", el.dataset.tab !== tab);
   try { localStorage.setItem("gallery-tab", tab); } catch (e) {}
 }
 for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => showTab(b.dataset.tab));

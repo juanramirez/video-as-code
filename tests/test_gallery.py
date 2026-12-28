@@ -111,6 +111,13 @@ def test_headings_follow_the_docs_levels(monkeypatch):
     assert "<summary><h2>" not in page and "<summary><h3>Wipe shapes (luma:)</h3>" in page
 
 
+def test_the_tab_switch_also_hides_the_list_headings_of_the_other_tab():
+    """Regression: "Effects list" showed on the Transitions tab (empty), because the tab switch only toggled the sections, the try-boxes and the
+    section links, not the new h2.list headings."""
+    page = gallery._page([], {}, [], [Path(__file__), Path(__file__)], Path(__file__).parent)
+    assert 'querySelectorAll("nav.sections a[data-tab], h2.list[data-tab], section[data-tab], aside[data-tab]")' in page
+
+
 def test_own_entries_described():
     by_name = {e.name: e for e in gallery.CATALOG}
     entry, out = by_name["chroma_key"], Path(__file__).parent / "files" / "x.mp4"
