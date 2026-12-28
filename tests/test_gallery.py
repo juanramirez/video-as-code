@@ -93,6 +93,24 @@ def test_the_try_box_is_as_wide_as_the_rest_of_the_page_and_has_room():
     assert "header, .bar, nav.sections, section { max-width: 1200px; margin: 0 auto; }" in page  # the width it has to match
 
 
+def test_headings_follow_the_docs_levels(monkeypatch):
+    """The page's title is as big as the other docs' (an h1 of 2rem), "Try a transition" is an h2 like theirs, and each tab has one more h2
+    - "Transitions list", "Effects list" - with the sections ("Wipe shapes (luma:)"...) one level down, as h3."""
+    import re
+
+    monkeypatch.setattr(i18n, "LOCALE", "en")  # the strings below are English whatever the machine's locale
+    page = gallery._page([], {}, [], [Path(__file__), Path(__file__)], Path(__file__).parent)
+    assert re.search(r"^h1 \{ font-size: 2rem;", page, re.M) and re.search(r"^h2 \{ font-size: 1\.5rem;", page, re.M)
+    assert "<h2>Try a transition</h2>" in page and "<h2>Try an effect</h2>" in page
+    for tab, title in (("transitions", "Transitions list"), ("effects", "Effects list")):
+        heading = f'<h2 class="list" data-tab="{tab}">{title}</h2>'
+        assert page.count(heading) == 1
+        first = min(page.index(f'<section id="{s}"') for s in gallery.TABS[tab])
+        assert page.index(heading) < first  # right over its own sections
+    assert "h2.list { max-width: 1200px; margin: 1.5em auto .5em; }" in page  # in the page's column, like everything else
+    assert "<summary><h2>" not in page and "<summary><h3>Wipe shapes (luma:)</h3>" in page
+
+
 def test_own_entries_described():
     by_name = {e.name: e for e in gallery.CATALOG}
     entry, out = by_name["chroma_key"], Path(__file__).parent / "files" / "x.mp4"

@@ -1112,7 +1112,11 @@ def _page(
 
     tab_of = {section: tab for tab, sections_ in TABS.items() for section in sections_}
     sections = []
+    listed: set[str] = set()
     for section in SECTIONS:
+        if tab_of[section] not in listed:  # a heading for the list of each tab, over its sections
+            listed.add(tab_of[section])
+            sections.append(f'<h2 class="list" data-tab="{tab_of[section]}">{html.escape(msg(f"gallery.list_{tab_of[section]}"))}</h2>')
         if section == "lumas":
             to_doc = (f' <a class="to-doc" href="{html.escape(doc_links["luma"])}" title="{html.escape(msg("gallery.to_doc", field="luma"))}">'
                       f'luma:</a>' if "luma" in (doc_links or {}) else "")
@@ -1186,7 +1190,7 @@ def _page(
                 hint = msg("gallery.hint_gl_not_installed")
         sections.append(
             f'<section id="{section}" data-section="{section}" data-tab="{tab_of[section]}"{extra}><details>'
-            f'<summary><h2>{html.escape(msg(f"gallery.section_{section}"))}</h2>'
+            f'<summary><h3>{html.escape(msg(f"gallery.section_{section}"))}</h3>'
             f'<span class="count">{cards.count("<figure")}</span></summary>'
             f'<p>{html.escape(hint)}</p><div class="grid">{cards}</div></details></section>'
         )
@@ -1262,7 +1266,7 @@ header, .bar, nav.sections, section { max-width: 1200px; margin: 0 auto; }
 .bar { position: sticky; top: 0; z-index: 1; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center;
        gap: 6px 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .bar .tabs { margin: 0; border-bottom: none; }
-h1 { font-size: 20px; margin: 0 0 6px; }
+h1 { font-size: 2rem; line-height: 1.25; margin: .67em 0 .4em; }
 .tabs { display: flex; gap: 4px; margin: 4px 0 12px; border-bottom: 1px solid var(--line); }
 .tabs button { font: inherit; font-weight: 600; padding: 8px 16px; border: 1px solid transparent; border-bottom: none;
                border-radius: 8px 8px 0 0; background: none; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
@@ -1280,9 +1284,10 @@ section > details > summary::before { content: ""; flex: none; width: 0; height:
                   border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--muted);
                   transition: transform .15s; }
 section > details[open] > summary::before { transform: rotate(90deg); }
-section > details > summary h2 { margin: 0; }
+section > details > summary h3 { margin: 0; font-size: 1.17rem; line-height: 1.25; }
 .count { color: var(--muted); font-size: 13px; }
-h2 { font-size: 16px; margin: 32px 0 4px; }
+h2 { font-size: 1.5rem; line-height: 1.25; margin: 1.5em 0 .5em; }
+h2.list { max-width: 1200px; margin: 1.5em auto .5em; }  /* the list's heading: in the same column as its sections */
 p { margin: 0 0 12px; color: var(--muted); }
 input[type="search"] { width: 100%; max-width: 320px; padding: 6px 10px; font: inherit; border: 1px solid var(--line);
         border-radius: 6px; background: var(--card); color: var(--fg); }
@@ -1304,7 +1309,7 @@ pre { margin: 0; padding: 6px 8px; background: var(--code); border-radius: 4px; 
       font: 12px/1.4 ui-monospace, monospace; }
 figure.luma pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 aside.try { box-sizing: border-box; max-width: 1200px; margin: 24px auto 32px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
-aside.try h2 { margin: 0 0 4px; }
+aside.try h2 { margin: 0 0 .3em; }
 aside.try > p { margin: 0 0 12px; color: var(--muted); }
 .try-body { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 16px 24px; align-items: start; }
 @media (max-width: 720px) { .try-body { grid-template-columns: minmax(0, 1fr); } }
@@ -1642,7 +1647,7 @@ if (tryBox && lumaSection) {
 const effectsBox = document.querySelector('aside.try[data-tab="effects"]');
 if (effectsBox) {
   const groups = [...document.querySelectorAll('section[data-tab="effects"]')].map((sec) => ({
-    name: sec.querySelector("summary h2").textContent,
+    name: sec.querySelector("summary h3").textContent,
     cards: [...sec.querySelectorAll("figure")].filter((fig) => fig.querySelector("video, audio")),
   })).filter((g) => g.cards.length);
   const nameOf = (fig) => fig.querySelector("figcaption").firstChild.textContent.trim();
