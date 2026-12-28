@@ -84,6 +84,15 @@ def test_links_to_every_section_folded():
     assert set(gallery.SECTIONS) == {s for sections in gallery.TABS.values() for s in sections}  # each in a tab
 
 
+def test_the_try_box_is_as_wide_as_the_rest_of_the_page_and_has_room():
+    """Regression: the box to try the transitions and effects had no max-width (the header, bar, tabs and sections are 1200 px and
+    centred), so it was wider than everything else, and only 8 px of margin above."""
+    page = gallery._page([], {}, [], [Path(__file__), Path(__file__)], Path(__file__).parent)
+    rule = next(line for line in page.splitlines() if line.startswith("aside.try {"))
+    assert "max-width: 1200px" in rule and "margin: 24px auto 32px" in rule and "box-sizing: border-box" in rule
+    assert "header, .bar, nav.sections, section { max-width: 1200px; margin: 0 auto; }" in page  # the width it has to match
+
+
 def test_own_entries_described():
     by_name = {e.name: e for e in gallery.CATALOG}
     entry, out = by_name["chroma_key"], Path(__file__).parent / "files" / "x.mp4"
