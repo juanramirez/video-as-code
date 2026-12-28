@@ -75,13 +75,14 @@ def _indent(text: str, spaces: int) -> str:
 _HEADER = f"project: {{id: gallery, title: Gallery, fps: 25, width: {WIDTH}, height: {HEIGHT}}}\n"
 
 
-def _scene(name: str, keys: str, section: str = "transitions") -> Entry:
-    """A transition between two stills, as a `scenes:` entry."""
+def _scene(name: str, keys: str, section: str = "transitions", second: str = "b") -> Entry:
+    """A transition between two stills (the second one a sample of another
+    name, if asked), as a `scenes:` entry."""
     project = _HEADER + f"""scenes:
   - scene: s
 {_indent(keys, 4)}
     transition_duration: 1.2
-    clips: ["{{a}}", "{{b}}"]
+    clips: ["{{a}}", "{{{second}}}"]
     duration: 4.4
 """
     return Entry(section, name, keys.strip(), project)
@@ -393,6 +394,10 @@ def melt_entries(cache: Optional[Path] = None) -> tuple[Entry, ...]:
                     motion = _default_motion(service, meta.get("params", ()))
                     if motion:  # (not a "tweak": it is how the transition is shown)
                         entry = replace(_with_values(entry, motion), tweaked="")
+                    elif not meta.get("params"):
+                        # a blend mode (frei0r's addition, multiply, difference...): no property to move, and over two stills it is one frozen
+                        # picture - so the second clip is the moving video sample, and what the mode does to it shows
+                        entry = replace(_scene(service, f'transition: "melt/{service}"', section="melt_transitions", second="video"), snippet=snippet, **info)
                     entries.append(entry)
                 continue
             snippet = f"melt:\n  - {service}"

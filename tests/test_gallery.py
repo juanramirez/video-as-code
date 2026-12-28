@@ -190,6 +190,9 @@ def test_melt_transitions_move_over_the_transition_instead_of_jumping(monkeypatc
         assert by_name[name].tweaked == "", name  # (how it is shown, not "shown with other values")
         assert "transition_properties" in by_name[name].project
     assert by_name["frei0r.addition"].snippet == "transition: melt/frei0r.addition"  # (a blend mode: nothing to animate)
+    # ...so it is shown over the moving video sample, not over two stills (that is one frozen picture)
+    assert '"{video}"' in by_name["frei0r.addition"].project and '"{b}"' not in by_name["frei0r.addition"].project
+    assert '"{b}"' in by_name["composite"].project and '"{video}"' not in by_name["composite"].project
     assert '"fader": "0=0;-1=1"' in by_name["frei0r.xfade0r"].snippet  # (a single 0..1 number that mixes the two clips)
     assert by_name["frei0r.euclid_eraser"].snippet == "transition: melt/frei0r.euclid_eraser"  # (moving it shows nothing: left as it is)
 
