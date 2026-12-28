@@ -1562,9 +1562,9 @@ if (tryBox && lumaSection) {
         `<label><input type="checkbox" name="reverse"${state.reverse ? " checked" : ""}> <code>luma_reverse</code></label>`;
       code.textContent = `transition: wipe\\nluma: ${state.luma}` + (state.softness ? `\\nluma_softness: ${state.softness}` : "") +
         (state.reverse ? "\\nluma_reverse: true" : "");
-      map = null; shape(state.luma).then((levels) => { map = levels; if (still) paint(0.5); });
+      map = null; shape(state.luma).then((levels) => { map = levels; if (still) drawTry(0.5); });
     } else if (state.transition === "dissolve") {
-      params.innerHTML = ""; code.textContent = "transition: dissolve"; if (still) paint(0.5);
+      params.innerHTML = ""; code.textContent = "transition: dissolve"; if (still) drawTry(0.5);
     } else {
       const these = renders.filter((r) => r.kind === state.transition);
       const render = these.includes(state.render) ? state.render : these[0];
@@ -1578,7 +1578,7 @@ if (tryBox && lumaSection) {
     }
     if (live) video.pause();
   }
-  function paint(pos) {
+  function drawTry(pos) {
     if (!from || !to) return;
     const wipe = state.transition === "wipe";
     if (wipe && !map) return;
@@ -1606,7 +1606,7 @@ if (tryBox && lumaSection) {
       el.nextElementSibling.textContent = state.softness;
       code.textContent = code.textContent.replace(/\\nluma_softness: .*|$/, state.softness ? `\\nluma_softness: ${state.softness}` : "")
         .replace(/(\\nluma_reverse: true)(\\nluma_softness: .*)$/, "$2$1");
-      if (still) paint(0.5);
+      if (still) drawTry(0.5);
     } else show();
   });
   // a card's "Try": it, in the box
@@ -1633,9 +1633,9 @@ if (tryBox && lumaSection) {
   let visible = false;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas.parentElement);
   Promise.all([pixels(lumaSection.dataset.from), pixels(lumaSection.dataset.to)]).then(([a, b]) => {
-    from = a; to = b; paint(0.5);
+    from = a; to = b; drawTry(0.5);
     const frame = (t) => {
-      if (visible && !still && !canvas.hidden) paint(position(t));
+      if (visible && !still && !canvas.hidden) drawTry(position(t));
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);

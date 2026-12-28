@@ -118,6 +118,14 @@ def test_the_tab_switch_also_hides_the_list_headings_of_the_other_tab():
     assert 'querySelectorAll("nav.sections a[data-tab], h2.list[data-tab], section[data-tab], aside[data-tab]")' in page
 
 
+def test_the_try_box_does_not_redefine_the_wipe_cards_paint_function():
+    """Regression: the wipe-shape cards (luma:) showed nothing. The try box declared its own `function paint(pos)` inside an `if` block; in a
+    classic script that declaration also lands on the global scope when the block runs, replacing the cards' `paint(state, pos, from, to)`."""
+    page = gallery._page([], {}, [], [Path(__file__), Path(__file__)], Path(__file__).parent)
+    assert page.count("function paint(") == 1
+    assert "function paint(state, pos, from, to)" in page
+
+
 def test_own_entries_described():
     by_name = {e.name: e for e in gallery.CATALOG}
     entry, out = by_name["chroma_key"], Path(__file__).parent / "files" / "x.mp4"
