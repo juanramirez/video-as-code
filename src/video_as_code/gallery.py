@@ -38,7 +38,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import glfilters, gltransitions, lumas, meltpass, openshot_effects, probe
+from . import glfilters, gltransitions, inkflip, lumas, meltpass, openshot_effects, probe
 from .site import SITE_CSS
 from .errors import KdenliveAsCodeError
 from . import i18n
@@ -75,15 +75,15 @@ def _indent(text: str, spaces: int) -> str:
 _HEADER = f"project: {{id: gallery, title: Gallery, fps: 25, width: {WIDTH}, height: {HEIGHT}}}\n"
 
 
-def _scene(name: str, keys: str, section: str = "transitions", second: str = "b") -> Entry:
+def _scene(name: str, keys: str, section: str = "transitions", second: str = "b", seconds: float = 1.2) -> Entry:
     """A transition between two stills (the second one a sample of another
     name, if asked), as a `scenes:` entry."""
     project = _HEADER + f"""scenes:
   - scene: s
 {_indent(keys, 4)}
-    transition_duration: 1.2
+    transition_duration: {seconds:g}
     clips: ["{{a}}", "{{{second}}}"]
-    duration: 4.4
+    duration: {2 * seconds + 2:g}
 """
     return Entry(section, name, keys.strip(), project)
 
@@ -304,6 +304,17 @@ def gl_entries() -> tuple[Entry, ...]:
     return tuple(
         replace(_scene(name, f"transition: gl\ngl: {name}", section="gl"), description=info.get("description", ""))
         for name, info in gltransitions.catalog().items()
+    )
+
+
+def ink_flip_entries() -> tuple[Entry, ...]:
+    """One per movement of `transition: ink_flip` (inkflip.py) - once the
+    plugin it needs is built; none before."""
+    if not gltransitions.installed():
+        return ()
+    return tuple(
+        _scene(f"ink_flip: {name}", f"transition: ink_flip\nvariant: {name}", section="gl", seconds=inkflip.DEFAULT_DURATION)
+        for name in inkflip.VARIANTS
     )
 
 
@@ -965,7 +976,7 @@ def build(
     melt_catalog = melt_entries(root / "melt-catalog.json")
     if melt_catalog:  # the references "no change" is told against
         melt_catalog = (replace(_SOUND_BASELINE, melt_catalog=True), *melt_catalog)
-    catalog = (*CATALOG, *(() if public else lut_entries()), *glsl_entries(), *openshot_entries(), *gl_entries(), *melt_catalog)
+    catalog = (*CATALOG, *(() if public else lut_entries()), *glsl_entries(), *openshot_entries(), *ink_flip_entries(), *gl_entries(), *melt_catalog)
     if public:
         catalog = tuple(e for e in catalog if lumas.OPENSHOT_PREFIX not in e.project)
     baselines = {source: replace(e, melt_catalog=True) for source, e in _BASELINES.items()}

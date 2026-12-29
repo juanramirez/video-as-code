@@ -33,6 +33,7 @@ def test_page_from_cached_renders(tmp_path: Path, melt, openshot_transitions, mo
     by_name = {e.name: e for e in gallery.CATALOG}
     monkeypatch.setattr(gallery, "CATALOG", (by_name["dissolve"], by_name["fade_in / fade_out"], broken))
     monkeypatch.setattr(gallery, "gl_entries", lambda: ())
+    monkeypatch.setattr(gallery, "ink_flip_entries", lambda: ())
     monkeypatch.setattr(gallery, "lut_entries", lambda: ())
     monkeypatch.setattr(gallery, "glsl_entries", lambda: ())  # (whether or not this machine built the plugin)
     monkeypatch.setattr(gallery, "openshot_entries", lambda: ())  # (whether or not libopenshot is here)
@@ -63,6 +64,7 @@ def test_cli_gallery_without_opening(tmp_path: Path, melt, openshot_transitions,
     # (openshot_transitions: a cache folder of the test's own, and 2 OpenShot maps, not a real install's 412)
     monkeypatch.setattr(gallery, "CATALOG", (gallery.CATALOG[0],))
     monkeypatch.setattr(gallery, "gl_entries", lambda: ())
+    monkeypatch.setattr(gallery, "ink_flip_entries", lambda: ())
     monkeypatch.setattr(gallery, "lut_entries", lambda: ())
     monkeypatch.setattr(gallery, "glsl_entries", lambda: ())
     monkeypatch.setattr(gallery, "openshot_entries", lambda: ())
@@ -204,6 +206,7 @@ def test_melt_section_tells_what_changes_nothing(tmp_path: Path, melt, monkeypat
     hue, whose properties have none, is marked for setting them."""
     monkeypatch.setattr(gallery, "CATALOG", ())
     monkeypatch.setattr(gallery, "gl_entries", lambda: ())
+    monkeypatch.setattr(gallery, "ink_flip_entries", lambda: ())
     monkeypatch.setattr(gallery, "lut_entries", lambda: ())
     monkeypatch.setattr(gallery, "glsl_entries", lambda: ())
     monkeypatch.setattr(gallery, "openshot_entries", lambda: ())
@@ -371,3 +374,12 @@ def test_inside_the_docs_the_gallery_wears_their_bar(tmp_path: Path):
     assert "@view-transition" in page and '<nav class="sections">' in page
     themed = gallery._page([(entry, None)], {}, [], pictures, tmp_path, {}, {}, "../docs/index.html", "", bar, ":root{--bg:sepia}")
     assert themed.index("<style>:root{--bg:sepia}</style>") > themed.index("@view-transition")  # (over theirs)
+
+
+def test_a_card_per_ink_flip_movement(monkeypatch):
+    monkeypatch.setattr(gallery.gltransitions, "installed", lambda *a: True)
+    cards = gallery.ink_flip_entries()
+    assert [c.name for c in cards] == [f"ink_flip: {v}" for v in ("door", "turn", "pass", "dive", "approach")]
+    assert all(c.section == "gl" and "transition_duration: 2" in c.project for c in cards)
+    monkeypatch.setattr(gallery.gltransitions, "installed", lambda *a: False)
+    assert gallery.ink_flip_entries() == ()
