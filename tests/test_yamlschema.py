@@ -164,3 +164,15 @@ def test_the_command_writes_it(tmp_path, capsys):
     assert f"$schema={out}" in capsys.readouterr().out
     assert cli.main(["schema"]) == 0
     assert json.loads(capsys.readouterr().out) == SCHEMA
+
+
+def test_ink_flip_keys():
+    keys = {"transition": "ink_flip", "variant": ["door", "turn"], "seed": "time", "direction": "left", "ink": 0.5,
+            "perspective": 1, "background": "#102030"}
+    project = {"id": "p", "title": "T", "fps": 25, "width": 320, "height": 240}
+    assert _errors({"project": project, "scenes": [{"clips": ["a.jpg"], **keys}]}) == []
+    moved = {("type" if k == "transition" else k): v for k, v in keys.items()}
+    assert _errors({"project": project, "transitions": [{**moved, "track_a": "a", "track_b": "b", "start": 0, "end": 2}]}) == []
+    assert _errors({"project": project, "parts": [{"file": "a.yaml", **keys, "variant": "random", "seed": 3}]}) == []
+    for key, value in (("variant", "spin"), ("seed", "now"), ("direction", "up"), ("ink", 2), ("background", "white")):
+        assert _errors({"project": project, "scenes": [{"clips": ["a.jpg"], **keys, key: value}]}), key

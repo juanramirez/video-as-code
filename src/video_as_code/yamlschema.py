@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import glfilters, gltransitions, lumas
+from . import glfilters, gltransitions, inkflip, lumas
 from .derive import FIT_BACKGROUNDS
 from .meltpass import PREFIX as MELT_PREFIX
 from .models import AFFINE_STYLES, LUT_INTERPS, VALID_CLIP_TYPES, VALID_TRACK_TYPES
@@ -439,7 +439,16 @@ def build(reference: str) -> dict:
         {**_object({"clip": NAME, "path": STRING, **{k: clip_props[k] for k in scene_clip_keys}}, scene_clip_docs),
          "if": {"not": {"required": ["use"]}}, "then": {"oneOf": [{"required": ["clip"]}, {"required": ["path"]}]}},
     ]}
-    scene_transitions = ("none", "dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, "gl")
+    variants = (*inkflip.VARIANTS, "random")
+    ink_flip_keys = {
+        "variant": {"anyOf": [_enum(variants), _array(_enum(inkflip.VARIANTS), min_items=1)]},
+        "seed": {"anyOf": [{"type": "integer"}, _enum(("time",))]},
+        "direction": _enum(inkflip.DIRECTIONS),
+        "ink": UNIT,
+        "perspective": UNIT,
+        "background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    }
+    scene_transitions = ("none", "dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, "gl", inkflip.NAME)
     transition_keys = {
         "transition_duration": _number(above=0),
         "luma": _ref("luma"),
@@ -449,6 +458,7 @@ def build(reference: str) -> dict:
         "transition_properties": _ref("meltProperties"),
         "gl": _ref("gl"),
         "gl_params": _ref("glParams"),
+        **ink_flip_keys,
     }
     definitions["scene"] = _object({
         "scene": STRING,
@@ -467,7 +477,7 @@ def build(reference: str) -> dict:
     }, docs.get("`guides:`", {}), required=("at",))
     transitions_docs = docs.get("`transitions:`", {})
     definitions["transition"] = _object({
-        "type": {"anyOf": [_enum(("wipe", "affine", "gl")), MELT_NAME]},
+        "type": {"anyOf": [_enum(("wipe", "affine", "gl", inkflip.NAME)), MELT_NAME]},
         "track_a": STRING,
         "track_b": STRING,
         "start": NUMBER,
@@ -479,7 +489,8 @@ def build(reference: str) -> dict:
         "properties": _ref("meltProperties"),
         "gl": _ref("gl"),
         "gl_params": _ref("glParams"),
-    }, transitions_docs, required=("type", "track_a", "track_b", "start", "end"), rules=gl_rules)
+        **ink_flip_keys,
+    }, {**{k: scene_docs[k] for k in ink_flip_keys if k in scene_docs}, **transitions_docs}, required=("type", "track_a", "track_b", "start", "end"), rules=gl_rules)
 
     # parts:
     parts_docs = docs.get("`parts:` - a project in several files", {})
