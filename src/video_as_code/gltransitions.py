@@ -178,7 +178,7 @@ def parse(name: Any, params: Any, ctx: str, errors: list[str]) -> Optional[MeltS
             errors.append(msg("validation.gl_param_invalid", ctx=ctx, param=key, value=value, expected=_describe(specs[key])))
             ok = False
     if not installed():
-        errors.append(msg("validation.gl_not_installed", ctx=ctx))
+        errors.append(msg("validation.gl_not_installed", ctx=ctx, what="gl"))
         ok = False
     if not ok:
         return None
