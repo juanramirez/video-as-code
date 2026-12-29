@@ -265,7 +265,7 @@ at second 0.
 | `clips` | *(required)* | The clips (below). |
 | `pacing` | `normal` | How long each clip lasts when `duration` isn't given: `energetic` (stills 1.5 s, videos up to 3 s), `normal` (3 s / up to 6 s) or `slow` (5 s / up to 10 s). A video shorter than its cap plays whole. |
 | `duration` | - | Total length of the scene, split evenly across its clips. |
-| `transition` | `none` | Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below) or any MLT transition as `melt/<service>` (below). |
+| `transition` | `none` | Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below), `ink_flip` (below) or any MLT transition as `melt/<service>` (below). |
 | `transition_duration` | `1.0` | Length of each transition. |
 | `luma` | `linear_x` | With `wipe`: its shape - `linear_x`, `linear_y`, `diagonal`, `radial`, `square`, `clock`, `spiral`, `bars_horizontal`, `bars_vertical`, `checkerboard`, `heart` or `bowtie`; or, with openshot-qt installed, one of OpenShot's 412 as `openshot/<name>` (see the README's *OpenShot's transitions*). |
 | `luma_softness` | `0` | With `wipe`: how soft the edge between the two clips is, from `0` (hard) to `1`. |
@@ -274,6 +274,7 @@ at second 0.
 | `transition_properties` | - | With `melt/<service>`: its properties, `{<property>: <value>}`. |
 | `gl` | - | With `gl`: which of gl-transitions' 125 (`cube`, `doorway`, `ripple`...; see *`transition: gl`* below). |
 | `gl_params` | - | With `gl`: its parameters, `{<name>: <value>}`; the rest keep their defaults. |
+| `variant`, `seed`, `direction`, `ink`, `perspective`, `background` | see below | With `ink_flip` (see *`transition: ink_flip`* below); its `transition_duration` is `2.0`. |
 
 A scene's clip is a file path (`photos/beach.jpg`, added to the bin by
 itself), `{path: ...}`, or `{clip: <bin id>}`; the two map forms may also
@@ -298,7 +299,7 @@ A transition between two tracks over a time window, written directly
 
 | Key | Default | Meaning |
 |---|---|---|
-| `type` | *(required)* | `wipe`, `affine`, `gl` or `melt/<service>`. |
+| `type` | *(required)* | `wipe`, `affine`, `gl`, `ink_flip` or `melt/<service>`. |
 | `track_a`, `track_b` | *(required)* | The two tracks, by `name`. |
 | `start`, `end` | *(required)* | The window, in timeline seconds. |
 | `luma` | `linear_x` | With `wipe`: its shape (see `scenes:`). |
@@ -307,6 +308,7 @@ A transition between two tracks over a time window, written directly
 | `style` | `zoom` | With `affine`: `zoom` or `slide`. |
 | `properties` | - | With `melt/<service>`: its properties, `{<property>: <value>}`. |
 | `gl`, `gl_params` | - | With `gl`: as on a scene. |
+| `variant`, `seed`, `direction`, `ink`, `perspective`, `background` | see below | With `type: ink_flip` (see *`transition: ink_flip`* below). |
 
 ## `melt:` and `melt/<service>`
 
@@ -376,6 +378,40 @@ They need a small plugin built once: `video-as-code install-gl-transitions`
 they're a `frei0r.gltransition` transition, which kdenlive renders as
 long as its melt finds the plugin (`FREI0R_PATH`). A machine with no GPU
 renders them on the CPU (Mesa's llvmpipe), more slowly.
+
+## `transition: ink_flip`
+
+A photo becomes an illustration of itself in ink, the ink comes apart in
+layers that turn like sheets on a white page, and the next photo is put
+together out of them:
+
+```yaml
+scenes:
+  - transition: ink_flip
+    clips: [beach.jpg, forest.jpg, city.jpg]
+```
+
+It runs on the same plugin as `transition: gl`: build it once with
+`video-as-code install-gl-transitions`. The two clips are untouched
+outside the transition. It is for pictures (and video), not for sound.
+
+| Key | Default | What it does |
+|---|---|---|
+| `variant` | `random` | The movement: `door` (swings open and shows its back), `turn` (turns on its vertical axis), `pass` (flies off past you), `dive` (backs off, the next crosses in over it), `approach` (backs off, the next comes from behind you). `random` draws one per transition; a list, such as `[turn, door]`, draws among those. |
+| `seed` | `0` | Which draw `random` (or a list) makes: the same seed and clips give the same video. `time` draws anew on every run; `build` and `render` print the number taken, to write here if you like the result. |
+| `direction` | `right` | `left` mirrors the movement. |
+| `ink` | `1.0` | How much of the illustration effect, 0 to 1; 0 is the movement alone. |
+| `perspective` | `0.5` | How strong the foreshortening is, 0 to 1. |
+| `background` | `"#EEEEEE"` | The color of the page. |
+| `transition_duration` | `2.0` | Seconds. |
+
+In a scene with `ink_flip`, the time `pacing` (or `duration`) gives a
+picture is the time it is **seen whole**: the transitions are added to it,
+rather than taken out of it, and the picture is not cut short at
+`default_image_duration`.
+
+The same keys work in `presets:`, in an entry of `parts:` and, with
+`type: ink_flip`, in `transitions:`. See `examples/ink-flip/`.
 
 ## `presets:`, `presets_file:` and `use:`
 
@@ -453,7 +489,7 @@ scenes:
 |---|---|---|
 | `parts` | the main file, or a part | The parts, played one after the other: a file name (relative to the file listing it), or `{file: ..., ...}` with the keys of the transition into that part. A file with `parts:` has no `bin:`, `scenes:`, `timeline:`, `transitions:` or `guides:` of its own. |
 | `file` | a `parts:` entry | The part's file. |
-| `transition` and its keys | a `parts:` entry | From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts. |
+| `transition` and its keys | a `parts:` entry | From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`), `ink_flip` (its keys) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1, `ink_flip` 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts. |
 
 - Each part is a sequence of its own in the `.kdenlive` - kdenlive's
   nested sequences, named after the part's file - placed in the one that

@@ -702,6 +702,22 @@ The shaders are bundled (MIT, two BSD; see
 `src/video_as_code/gltransitions_data/LICENSE`). See
 `docs/project-yaml.md`.
 
+### `transition: ink_flip`: photos in ink
+
+The photo turns into a drawing of itself, comes apart in sheets of ink
+over a white page and the next one is put together out of them, with five
+movements (`door`, `turn`, `pass`, `dive`, `approach`), chosen or drawn
+at random:
+
+```yaml
+scenes:
+  - transition: ink_flip
+    clips: [beach.jpg, forest.jpg, city.jpg]
+```
+
+Needs `video-as-code install-gl-transitions`, once. See
+`docs/project-yaml.md` and `examples/ink-flip/`.
+
 ### Even loudness: `loudness:`
 
 ```yaml
