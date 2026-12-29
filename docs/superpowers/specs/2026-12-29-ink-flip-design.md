@@ -102,7 +102,7 @@ the plugin, the same message `transition: gl` gives.
   the package.
 - Code and keys in English; messages in English and Spanish.
 - At `progress` 0 the output is exactly `from`, at 1 exactly `to`.
-- A transparent area of a clip (the padding of a portrait photo) shows as `background` while the card is in motion.
+- A transparent area of a clip shows as `background` while the card is in motion. (A portrait photo has none: this project stretches it to the frame.)
 
 ## Deliverables
 
@@ -122,3 +122,13 @@ tones, the geometry and the timing match to the eye, and the differences left ar
 
 Curves and constants of each movement (measured on the reference), how many tone layers, the example's pictures, module
 and file names.
+
+## Differences from the reference, as built
+
+Compared side by side, frame by frame, with the reference's own pictures.
+
+- `turn`: very close. The highlights erode a little faster; the floor shadow differs slightly.
+- `door`: very close. The reference's layers come further apart and its far edge is foreshortened more.
+- `dive`: the same movement. The ink of the outgoing picture eats less of it, and the incoming plane crosses in later and covers less.
+- `approach`: the same movement. More ink remains on the outgoing picture, and the incoming one fills in sooner.
+- `pass`: the loosest. The reference's lighter layers spread much wider and stay on screen while the card leaves, and the middle of the transition is not as empty as ours.
