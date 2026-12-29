@@ -75,13 +75,14 @@ def _indent(text: str, spaces: int) -> str:
 _HEADER = f"project: {{id: gallery, title: Gallery, fps: 25, width: {WIDTH}, height: {HEIGHT}}}\n"
 
 
-def _scene(name: str, keys: str, section: str = "transitions") -> Entry:
-    """A transition between two stills, as a `scenes:` entry."""
+def _scene(name: str, keys: str, section: str = "transitions", second: str = "b") -> Entry:
+    """A transition between two stills (the second one a sample of another
+    name, if asked), as a `scenes:` entry."""
     project = _HEADER + f"""scenes:
   - scene: s
 {_indent(keys, 4)}
     transition_duration: 1.2
-    clips: ["{{a}}", "{{b}}"]
+    clips: ["{{a}}", "{{{second}}}"]
     duration: 4.4
 """
     return Entry(section, name, keys.strip(), project)
@@ -389,7 +390,15 @@ def melt_entries(cache: Optional[Path] = None) -> tuple[Entry, ...]:
                 if meta["tags"] == ["Audio"]:  # (a sound transition: mix - listed)
                     entries.append(Entry("melt_audio", service, snippet, "", render=False, **info))
                 else:
-                    entries.append(replace(_scene(service, f'transition: "melt/{service}"', section="melt_transitions"), snippet=snippet, **info))
+                    entry = replace(_scene(service, f'transition: "melt/{service}"', section="melt_transitions"), snippet=snippet, **info)
+                    motion = _default_motion(service, meta.get("params", ()))
+                    if motion:  # (not a "tweak": it is how the transition is shown)
+                        entry = replace(_with_values(entry, motion), tweaked="")
+                    elif not meta.get("params"):
+                        # a blend mode (frei0r's addition, multiply, difference...): no property to move, and over two stills it is one frozen
+                        # picture - so the second clip is the moving video sample, and what the mode does to it shows
+                        entry = replace(_scene(service, f'transition: "melt/{service}"', section="melt_transitions", second="video"), snippet=snippet, **info)
+                    entries.append(entry)
                 continue
             snippet = f"melt:\n  - {service}"
             why = _unavailable(service)
@@ -529,6 +538,39 @@ def _tweaks(entry: Entry, tries: int = 5) -> list[dict]:
 # transition stands still at that point - so first, from 0 to 1 over it
 PROGRESS = ("position", "progress")
 OVER_THE_TRANSITION = "0=0;-1=1"
+
+# What a melt/<service> transition needs in order to move at all. At their
+# defaults most of them don't: the second clip simply jumps in when the
+# overlap starts (a preview of ~6 distinct pictures out of 110, "choppy"),
+# so each one with a property that can be animated gets it animated over
+# the transition, the way `scenes:` itself shows geometry (see _scene's
+# melt/<service> example). The rest - frei0r's blend modes, with no
+# properties at all - are cuts by nature.
+GROW = "0=50%/50%:0%x0%;-1=0/0:100%x100%"  # a rectangle growing from the middle to the whole picture
+MOTION_BY_SERVICE = {
+    "qtblend": {"rect": "0=50%/50%:0%x0%:100;-1=0/0:100%x100%:100"},  # (it only animates with its opacity in the value)
+    "frei0r.cairoblend": {"0": OVER_THE_TRANSITION},  # (it reads its opacity by position, not by name)
+    "frei0r.euclid_eraser": {},  # (its one property, moved, still shows nothing moving)
+}
+
+
+def _default_motion(service: str, params) -> dict:
+    """The properties (and values) that make `melt/<service>` move over the
+    transition - none, if it has nothing to animate."""
+    if service in MOTION_BY_SERVICE:
+        return dict(MOTION_BY_SERVICE[service])
+    named = {p["name"]: p for p in (dict(p) for p in params)}
+    for name in (*PROGRESS, "opacity"):
+        if name in named and (named[name].get("minimum"), named[name].get("maximum")) == (0, 1):
+            return {name: OVER_THE_TRANSITION}
+    for name in ("geometry", "rect"):
+        if name in named:
+            return {name: GROW}
+    if len(named) == 1:  # (frei0r.blend's "blend", xfade0r's "fader": the one number that mixes the two clips)
+        (name, only), = named.items()
+        if (only.get("minimum"), only.get("maximum")) == (0, 1) and only.get("type") in ("float", "double"):
+            return {name: OVER_THE_TRANSITION}
+    return {}
 
 
 def _tweak_pairs(entry: Entry) -> list[tuple[dict, Optional[dict]]]:

@@ -163,6 +163,40 @@ def test_melt_entries_by_kind(monkeypatch):
         assert by_name[name].unavailable and not by_name[name].render
 
 
+def test_melt_transitions_move_over_the_transition_instead_of_jumping(monkeypatch):
+    """Regression: at their defaults most melt/<service> previews showed the second clip jumping in (about 6 distinct pictures out of 110, so
+    "choppy"). The ones with something to animate - a rectangle, an opacity, a progress - are shown animated over the transition."""
+    def param(name, kind="float", low=None, high=None):
+        return {"name": name, "type": kind, "minimum": low, "maximum": high}
+    monkeypatch.setattr(gallery, "_melt_catalog", lambda cache=None: {"filter": {}, "transition": {
+        "composite": {"title": "c", "description": "d", "tags": ["Video"], "params": [param("geometry", "rect")]},
+        "affine": {"title": "a", "description": "d", "tags": ["Video"], "params": [param("rect", "rect")]},
+        "qtblend": {"title": "q", "description": "d", "tags": ["Video"], "params": [param("rect", "rect")]},
+        "frei0r.cairoblend": {"title": "b", "description": "d", "tags": ["Video"], "params": [param("opacity", low=0, high=1)]},
+        "frei0r.cairoaffineblend": {"title": "ab", "description": "d", "tags": ["Video"], "params": [param("opacity", low=0, high=1)]},
+        "frei0r.sleid0r_wipe-circle": {"title": "w", "description": "d", "tags": ["Video"], "params": [param("position", low=0, high=1)]},
+        "frei0r.addition": {"title": "add", "description": "d", "tags": ["Video"], "params": []},
+        "frei0r.xfade0r": {"title": "x", "description": "d", "tags": ["Video"], "params": [param("fader", low=0, high=1)]},
+        "frei0r.euclid_eraser": {"title": "e", "description": "d", "tags": ["Video"], "params": [param("threshold", low=0, high=1)]},
+    }})
+    by_name = {e.name: e for e in gallery.melt_entries()}
+    assert '"geometry": "0=50%/50%:0%x0%;-1=0/0:100%x100%"' in by_name["composite"].snippet
+    assert '"rect": "0=50%/50%:0%x0%;-1=0/0:100%x100%"' in by_name["affine"].snippet
+    assert '"rect": "0=50%/50%:0%x0%:100;-1=0/0:100%x100%:100"' in by_name["qtblend"].snippet  # (needs the opacity in the value)
+    assert '"0": "0=0;-1=1"' in by_name["frei0r.cairoblend"].snippet  # (that one reads its opacity by position)
+    assert '"opacity": "0=0;-1=1"' in by_name["frei0r.cairoaffineblend"].snippet
+    assert '"position": "0=0;-1=1"' in by_name["frei0r.sleid0r_wipe-circle"].snippet
+    for name in ("composite", "affine", "qtblend", "frei0r.cairoblend"):
+        assert by_name[name].tweaked == "", name  # (how it is shown, not "shown with other values")
+        assert "transition_properties" in by_name[name].project
+    assert by_name["frei0r.addition"].snippet == "transition: melt/frei0r.addition"  # (a blend mode: nothing to animate)
+    # ...so it is shown over the moving video sample, not over two stills (that is one frozen picture)
+    assert '"{video}"' in by_name["frei0r.addition"].project and '"{b}"' not in by_name["frei0r.addition"].project
+    assert '"{b}"' in by_name["composite"].project and '"{video}"' not in by_name["composite"].project
+    assert '"fader": "0=0;-1=1"' in by_name["frei0r.xfade0r"].snippet  # (a single 0..1 number that mixes the two clips)
+    assert by_name["frei0r.euclid_eraser"].snippet == "transition: melt/frei0r.euclid_eraser"  # (moving it shows nothing: left as it is)
+
+
 def test_melt_section_tells_what_changes_nothing(tmp_path: Path, melt, monkeypatch):
     """At their defaults, brightness and avfilter.hue change nothing,
     avfilter.negate and avfilter.aecho do: rendered and told apart; then
