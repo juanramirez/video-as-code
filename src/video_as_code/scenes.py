@@ -116,6 +116,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Optional
 
+from .timecode import resolve_fps
 from . import probe
 from .i18n import msg
 from . import gltransitions, inkflip, lumas, meltpass
@@ -427,6 +428,16 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
                                   clip=clip_id, length=f"{length:.3g}", overlap=f"{overlap:.3g}"))
             if short:
                 continue
+            # whole frames: a start and a duration are rounded apart later
+            # (xmlgen.py), and half a frame each would make two clips collide
+            rate = resolve_fps(doc.project.fps)
+
+            def whole(seconds: float) -> float:
+                return rate.frames_to_seconds(rate.seconds_to_frames(seconds))
+
+            overlap = time_overlap = whole(overlap)
+            lengths = [max(whole(length), ((i > 0) + (i < n - 1)) * overlap) for i, length in enumerate(lengths)]
+            cursor = whole(cursor)
 
         start = cursor
         for i, (clip_id, length) in enumerate(zip(clip_ids, lengths)):

@@ -228,7 +228,7 @@ def test_a_transparent_area_shows_the_paper(plugin, tmp_path: Path, pictures):
 
 def test_pacing_is_the_time_a_picture_holds_whole(plugin, tmp_path: Path, pictures):
     resolved = load_and_resolve(_project(tmp_path, pictures, extra="    pacing: energetic\n"))
-    assert resolved.total_frames == pytest.approx((1.5 * 3 + 2.0 * 2) * 25, abs=1)  # (rounded per clip)
+    assert resolved.total_frames == 38 * 3 + 50 * 2  # (1.5 s is 37.5 frames: whole ones)
     assert len(resolved.melt_transitions) == 2
 
 
@@ -381,3 +381,13 @@ def test_one_scene_after_another(plugin, tmp_path: Path, pictures):
     path.write_text(text + text[text.index("scenes:\n") + len("scenes:\n"):], encoding="utf-8")
     resolved = load_and_resolve(path)  # (the second starts where the first ends)
     assert len(resolved.melt_transitions) == 4
+
+
+@pytest.mark.parametrize("fps", [25, 29.97, 23.976])
+@pytest.mark.parametrize("timing", ["pacing: energetic", "pacing: normal", "duration: 2.8\n    transition_duration: 0.7"])
+def test_lengths_that_fall_between_frames_do_not_collide(plugin, tmp_path: Path, pictures, fps, timing):
+    names = ", ".join(str(p) for p in pictures)
+    scene = f"  - transition: ink_flip\n    {timing}\n    clips: [{names}]\n"
+    path = tmp_path / "p.yaml"
+    path.write_text(f"project: {{id: p, title: T, fps: {fps}, width: 320, height: 240}}\nscenes:\n{scene * 6}", encoding="utf-8")
+    xmlgen.write(load_and_resolve(path), tmp_path / "p.kdenlive")
