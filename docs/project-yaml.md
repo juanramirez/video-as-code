@@ -405,10 +405,12 @@ outside the transition. It is for pictures (and video), not for sound.
 | `background` | `"#EEEEEE"` | The color of the page. |
 | `transition_duration` | `2.0` | Seconds. |
 
-In a scene with `ink_flip`, the time `pacing` (or `duration`) gives a
-picture is the time it is **seen whole**: the transitions are added to it,
-rather than taken out of it, and the picture is not cut short at
-`default_image_duration`.
+In a scene with `ink_flip`, the time `pacing` gives a picture is the time
+it is **seen whole**: the transitions are added to it rather than taken
+out of it. `duration:`, as with any transition, is the length of the whole
+scene: the transitions come out of it, so leave at least 2 s for each one
+next to a picture (4 s for one in the middle). Either way a picture is not
+cut short at `default_image_duration`.
 
 The same keys work in `presets:`, in an entry of `parts:` and, with
 `type: ink_flip`, in `transitions:`. See `examples/ink-flip/`.
