@@ -532,7 +532,9 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
                 )
             start += length - time_overlap
 
-        cursor = start
+        # (`start` is one overlap short of where the last clip ends: the
+        # next scene would collide with it, ink_flip's overlaps being long)
+        cursor = start + (time_overlap if is_ink else 0.0)
 
     if errors:
         return doc

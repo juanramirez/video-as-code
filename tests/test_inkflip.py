@@ -367,3 +367,11 @@ def test_build_says_the_seed(plugin, tmp_path: Path, pictures, capsys, monkeypat
     path.write_text(path.read_text().replace("seed: time", f"seed: {seed}"), encoding="utf-8")
     said, again = _build(path, capsys, monkeypatch)
     assert again == drawn and "seed:" not in said
+
+
+def test_one_scene_after_another(plugin, tmp_path: Path, pictures):
+    path = _project(tmp_path, pictures, "variant: turn")
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text + text[text.index("scenes:\n") + len("scenes:\n"):], encoding="utf-8")
+    resolved = load_and_resolve(path)  # (the second starts where the first ends)
+    assert len(resolved.melt_transitions) == 4
