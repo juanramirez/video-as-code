@@ -50,16 +50,16 @@ Pose flat_pose(float scale) { return Pose(vec3(0.0), 0.0, 0.0, 0.0, scale, true)
 Pose outgoing_turn(float t, int layer) {
     float away = ramp(0.0, 0.25, t);
     Pose p = flat_pose(mix(0.9, 0.58, away) - 0.08 * ramp(0.3, 0.5, t));
-    p.yaw = mix(0.14, 0.05, away) + HALF_PI * ramp(0.26, 0.5, t);
+    p.yaw = mix(0.14, 0.05, away) + HALF_PI * ramp(0.32, 0.52, t);
     p.yaw += spread(layer) * 0.3 * sin(PI * clamp(t / 0.5, 0.0, 1.0));
-    p.shown = t < 0.5;
+    p.shown = t < 0.52;
     return p;
 }
 
 Pose incoming_turn(float t, int layer) {
     Pose p = flat_pose(mix(0.5, 0.62, ramp(0.5, 0.75, t)));
     p.scale = mix(p.scale, 1.0, ramp(0.78, 1.0, t));
-    p.yaw = -HALF_PI * (1.0 - ramp(0.5, 0.8, t));
+    p.yaw = -HALF_PI * (1.0 - keys4(t, vec2(0.5, 0.0), vec2(0.56, 0.6), vec2(0.66, 0.85), vec2(0.82, 1.0)));
     p.yaw += spread(layer) * 0.35 * sin(PI * clamp((t - 0.5) / 0.45, 0.0, 1.0));
     p.shown = t >= 0.5;
     return p;
@@ -70,8 +70,10 @@ Pose incoming_pose(int v, float t, int layer) { return incoming_turn(t, layer); 
 
 // when each movement's outgoing card has lost every tone, and when its
 // incoming one begins to get them back
-float outgoing_end(int v) { return 0.55; }
-float incoming_start(int v) { return 0.46; }
+float outgoing_end(int v) { return 0.62; }
+float incoming_start(int v) { return 0.48; }
+// whether the incoming card gets its shadows back before its highlights
+bool shadows_first(int v) { return v == 1; }
 
 // ---- the ink -------------------------------------------------------------
 
@@ -97,8 +99,8 @@ bool outgoing_ink(vec2 uv, float t, out vec3 color) {
     float luma = luma_of(texel.rgb);
     float end = outgoing_end(variant);
     // tones go from the lightest down
-    float limit = mix(1.01, -0.01, pow(clamp(t / end, 0.0, 1.0), 0.8));
-    float width = 0.5 * ramp(0.0, 0.08, t);
+    float limit = mix(1.01, -0.01, pow(clamp(t / end, 0.0, 1.0), 1.7));
+    float width = 0.45 * ramp(0.0, 0.25, t) + 0.05;
     color = printed(texel.rgb, ink * ramp(0.0, 0.1, t));
     if (texel.a < 0.5) return false;
     if (ink > 0.0 && (luma > mix(1.01, limit, ink) || contour(luma, width * ink))) return false;
@@ -109,14 +111,20 @@ bool incoming_ink(vec2 uv, float t, out vec3 color) {
     vec4 texel = getToColor(uv);
     float luma = luma_of(texel.rgb);
     float start = incoming_start(variant);
-    // and come back in the same order, the lightest first, washed out
-    float limit = mix(1.0, -0.01, ramp(start, 0.93, t));
     float width = 0.45 * (1.0 - ramp(0.72, 1.0, t));
-    float wash = 0.55 * (1.0 - ramp(start + 0.1, 0.9, t));
-    color = mix(printed(texel.rgb, ink * (1.0 - ramp(0.85, 1.0, t))), background, wash * ink);
+    color = printed(texel.rgb, ink * (1.0 - ramp(0.85, 1.0, t)));
     if (texel.a < 0.5) return false;
-    if (ink > 0.0 && (luma < mix(-0.01, limit, ink) || contour(luma, width * ink))) return false;
-    return true;
+    if (ink <= 0.0) return true;
+    bool missing;
+    if (shadows_first(variant)) {
+        // from the darkest up, the highlights last
+        missing = luma > mix(1.01, mix(0.42, 1.01, ramp(start, 0.93, t)), ink);
+    } else {
+        // the lightest first, washed out, the darkest last
+        missing = luma < mix(-0.01, mix(1.0, -0.01, ramp(start, 0.93, t)), ink);
+        color = mix(color, background, 0.55 * (1.0 - ramp(start + 0.1, 0.9, t)) * ink);
+    }
+    return !(missing || contour(luma, width * ink));
 }
 
 // ---- the camera --------------------------------------------------------------
@@ -159,7 +167,7 @@ vec3 paper(vec2 s, float t) {
     float away = ramp(0.02, 0.15, t) * (1.0 - ramp(0.8, 0.95, t));
     float depth = clamp((-0.5 - s.y) / 0.3, 0.0, 1.0); // 0 at the back edge
     float inside = step(-0.8, s.y) * step(s.y, -0.5) * step(abs(s.x), 0.7 + 0.25 * depth);
-    return background * (1.0 - 0.025 * away * inside);
+    return background * (1.0 - 0.018 * away * inside);
 }
 
 vec4 transition(vec2 uv) {

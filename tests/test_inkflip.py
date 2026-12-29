@@ -189,7 +189,7 @@ def test_light_goes_first(plugin, tmp_path: Path, pictures):
     columns = np.flatnonzero(card[120])
     third = len(columns) // 3
     dark, light = columns[:third], columns[-third:]
-    assert _paper(inked[80:160, light]) > 0.7
+    assert _paper(inked[80:160, light]) > 2 * _paper(inked[80:160, dark])
     assert _paper(inked[80:160, dark]) < 0.3
     # (ink 0: the whole card, both ends)
     assert _paper(whole[80:160, dark]) < 0.05 and _paper(whole[80:160, light]) < 0.2
