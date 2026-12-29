@@ -958,6 +958,10 @@ def _build_track(
             full_duration_frames = round(placement.bin_clip.duration_frames / abs(placement.speed))
         else:
             full_duration_frames = placement.bin_clip.duration_frames
+        if placement.whole_still and placement.bin_clip.kind == "image":
+            # MLT cuts an entry at its producer's length, and everything
+            # after it comes forward: this one is as long as it's placed
+            full_duration_frames = max(full_duration_frames, placement.out_frame + 1)
         if placement.bin_clip.sequence is not None:
             # a part's sequence (parts.py): kdenlive places one by its
             # uuid, the tractor itself (its tests/dataset/test-nesting)

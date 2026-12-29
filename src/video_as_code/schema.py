@@ -2048,6 +2048,7 @@ def validate_and_resolve(doc: ProjectDoc) -> ResolvedProject:
                     freeze_before=placement.freeze_before,
                     freeze_after=placement.freeze_after,
                     reveal_style=placement.reveal_style,
+                    whole_still=placement.whole_still,
                     chroma_key=placement.chroma_key,
                     chroma_key_distance=placement.chroma_key_distance,
                     overlay_text=placement.overlay_text,
