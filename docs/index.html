@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -89,7 +89,7 @@ a.to-doc { color: var(--accent); }
 </style>
 </head>
 <body>
-<nav class="site"><span class="pages"><a href="index.html" aria-current=page>video-as-code</a><button class="menu" type="button" aria-label="Sections" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.closest('nav').classList.toggle('open'))"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button><span class="more"><a href="making-a-video.html">How to make a video</a><a href="project-yaml.html">Project YAML reference</a><a href="reconstructing.html">How to recover a YAML</a><a href="../gallery/index.html">Gallery</a></span></span><span class="out"><a class="author" href="https://juan-ramirez.es/">by Juan Ramírez</a><a class="repo" href="https://github.com/juanramirez/video-as-code"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></span></nav>
+<nav class="site"><span class="pages"><a href="index.html" aria-current=page>video-as-code</a><button class="menu" type="button" aria-label="Secciones" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.closest('nav').classList.toggle('open'))"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button><span class="more"><a href="making-a-video.html">How to make a video</a><a href="project-yaml.html">Project YAML reference</a><a href="reconstructing.html">How to recover a YAML</a><a href="../gallery/index.html">Galería</a></span></span><span class="out"><a class="author" href="https://juan-ramirez.es/">por Juan Ramírez</a><a class="repo" href="https://github.com/juanramirez/video-as-code"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></span></nav>
 <main>
 <h1 id="video-as-code"><img src="docs/logo.svg" alt="" width="48" height="48" align="absmiddle"/> video-as-code</h1>
 <p>Describe a video in a YAML file and render it straight to video with
@@ -145,6 +145,8 @@ video-as-code gallery [--with photo.jpg]                # every transition and e
 video-as-code docs [--with photo.jpg] [--public DIR]    # this documentation as a local web, the gallery in it
 video-as-code install-gl-transitions                    # build the plugin transition: gl needs (once)
 video-as-code doctor                                    # what's installed of what it uses, and how to get the rest
+video-as-code init-video-repo DIR [--with-video NAME] [--github]  # a git repository for your videos
+video-as-code new-video DIR                             # a video: a folder with a project.yaml that validates
 </code></pre>
 <p><code>build</code> and <code>render</code> also take <code>--fetch</code>, to run <code>fetch</code> first, and
 <code>--proxy WxH</code> (e.g. <code>--proxy 480x270</code>) for a preview from light copies -
@@ -167,13 +169,26 @@ long where few clips play, short where crossfades pile up - within
 <code>--max-mem</code> MB each (default: 60% of the memory available when it
 starts), and each melt runs in a memory-capped <code>systemd-run --user
 --scope</code> when available, so a wrong estimate kills that melt, not the
-session. Every segment's render is cached in <code>.render_cache/</code> next to the
+session. A melt that prints nothing for 15 minutes (<code>VIDEO_AS_CODE_MELT_STALL_S</code>
+changes it) is taken as hung and killed, so the render fails instead of
+stalling. Every segment's render is cached in <code>.render_cache/</code> next to the
 YAML, keyed by its trimmed project and the files it reads: after an edit
 only the segments it touches are rendered again. Each segment's frames and
 the sound's length are checked: one that comes out short (frames lost with
 the machine overloaded) is rendered once more, and a second short one stops
 the render rather than join a video with frames missing; a segment cached
 short is rendered again.</p>
+<p><strong>If the machine goes off halfway</strong> (a reboot, a flat battery), run the
+same command again. A file only gets its real name once it's whole, so
+nothing half written is taken for finished, and an earlier video of the
+same name stays until the new one is complete. What was done is kept:
+<code>fetch</code> downloads only what's missing (an item caught halfway starts
+over), finished <code>derive:</code> clips aren't generated again, an <code>upscale:</code> goes
+on from its last frame, and <code>render --split</code> reuses every finished segment
+and the sound - without <code>--split</code> the render starts from zero. Temporary
+folders the cut run left are removed by the next one. Keep the project out
+of <code>/tmp</code>: what's cached next to it goes with it. Nothing restarts by
+itself after a reboot.</p>
 <p><code>video-as-code import</code> recognizes everything this generator knows how to produce
 (video/audio tracks, trimmed clips, fade to/from black, volume fades,
 per-clip mute, audio pan, speed changes (forward or reverse), title
@@ -407,7 +422,8 @@ it and it's generated with ffmpeg.</p>
   - id: jump_back
     derive: {clip: jump, reverse: true}
 </code></pre>
-<p>Operations, applied in this order: <code>trim: [start, end]</code> and <code>cut:
+<p>Operations, applied in this order: <code>rotate:</code> (90, 180 or 270 degrees
+clockwise), <code>mirror: true</code> (flipped left to right), <code>trim: [start, end]</code> and <code>cut:
 [[start, end], ...]</code> (ranges removed from the middle, picture and sound
 alike - both in the input's own seconds), <code>crop: {x, y,
 w, h}</code> (source pixels), <code>scale: [w, h]</code> (<code>-1</code> on one side keeps the aspect
@@ -430,7 +446,10 @@ album items (Google Photos' own animations are ~800x600) that would look
 blurry full screen. It runs <code>realesrgan-ncnn-vulkan</code> on any Vulkan
 device, an integrated GPU included, but slowly there - a minute or two
 per frame - so it's limited to stills and gifs (a gif's repeated frames
-are upscaled once, and its per-frame delays are kept). <code>fetch</code> offers to
+are upscaled once, and its per-frame delays are kept). Each frame is kept
+as soon as it's done, so a clip cut halfway isn't started over; one that
+takes over 10 minutes is taken as hung (it happens to the GPU), killed and
+run again, three times at most. <code>fetch</code> offers to
 download it when a project needs it (or run <code>video-as-code
 install-upscaler</code>: a pinned release, checked against its sha256, into
 <code>~/.local/share/video-as-code/realesrgan/</code>); <code>VIDEO_AS_CODE_REALESRGAN</code>
@@ -542,8 +561,10 @@ or of <code>album: URL</code>; <code>media_id:</code> pins one), <code>url: URL<
 if it is gone it counts only when it is itself regenerable - an entry or
 sidecar covers it and <em>its</em> sources answer - or it is the reference). A
 file needs a <code>recipe:</code> (that exists) or a <code>command:</code>, and at least one
-source. An entry deeper in the tree overrides its folder's. Paths outside
-the project's folder are refused.</p>
+source. A <code>url:</code> that is a Google Photos album link (<code>photos.app.goo.gl/...</code>,
+<code>photos.google.com/share/...</code>) counts as answering when the album lists at
+least one item. An entry deeper in the tree overrides its folder's. Paths
+outside the project's folder are refused.</p>
 <p><strong>What "answers" means</strong>, per kind of source: an album item is still in
 the album and its download responds (its size matching the lock's, if
 locked); a Drive or http link responds with a file, not a page (size
@@ -582,10 +603,12 @@ checked against the lock's, if there); a YouTube link is reachable with
   height: 1080
   publish:
     youtube:
-      description: &quot;The year in pictures&quot;
+      description: &quot;The year in pictures. Music: {song} {song_url}&quot;
+      song: {title: &quot;Winter Wonderland&quot;, url: &quot;https://youtu.be/xxxxxxxxxxx&quot;}
       privacy: unlisted               # private (the default), unlisted or public
       playlists: [PLxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
       tags: [navidad]
+      thumbnail: {at: 12.5}             # or a picture: cover.jpg
       channel: UCxxxxxxxxxxxxxxxxxxxxxx  # optional: checked against the account
 </code></pre>
 <pre><code class="language-sh">video-as-code publish project.yaml output/xmas.mp4 --dry-run  # what it would do
@@ -891,6 +914,26 @@ before downloading the next; the session retains only matched and best-guess
 media. The last part should include <code>--takeout-final</code> if some video segments
 remain unmatched. If every segment matches earlier, the command finalizes
 automatically. See <a href="reconstructing.html"><code>docs/reconstructing.md</code></a> for examples.</p>
+<h3 id="video-as-code-init-video-repo-and-new-video-a-repository-for-your-videos"><code>video-as-code init-video-repo</code> and <code>new-video</code>: a repository for your videos</h3>
+<p>Your videos' YAML is code: it belongs in git, apart from this tool's own repository (<code>projects/</code> is where
+this checkout expects them, and ignores them). <code>init-video-repo</code> makes that repository:</p>
+<pre><code class="language-bash">video-as-code init-video-repo projects/white-christmas --with-video wc2728
+</code></pre>
+<p>It creates the folder, a <code>.gitignore</code> for video work (raw video, audio and pictures, renders, caches and
+working data stay out; the YAML, <code>sources.lock.yaml</code>, scripts and logs go in), a README, the folder
+<code>wc2728/</code> with a <code>project.yaml</code> that validates, runs <code>git init</code> (branch <code>main</code>) and makes the first commit,
+by explicit file names. It holds one video or many - a series, say, one folder per year. It never touches a
+folder that already is a repository, and a file that already exists is left as it is.</p>
+<p>Then it offers to put the repository on GitHub - <strong>private only</strong>, because a project's YAML names shared
+albums and links: in a terminal it asks <code>Create the private repository NAME on GitHub and push? [y/N]</code>;
+<code>--github</code> does it without asking, <code>--no-github</code> doesn't offer, and with no terminal and no flag nothing
+is uploaded. It needs the <a href="https://cli.github.com">GitHub CLI</a> (<code>gh</code>), signed in; without it the command says
+so and prints the lines to do it by hand. The repository's name is the folder's.</p>
+<pre><code class="language-bash">video-as-code new-video projects/white-christmas/wc2829
+</code></pre>
+<p><code>new-video</code> adds one more video: a folder with the smallest <code>project.yaml</code> that <code>validate</code> accepts, to fill
+in. Inside a repository it asks <code>Commit ...? [y/N]</code> and, on yes, commits that one file; without a terminal,
+or on no, it prints the <code>git add</code> / <code>git commit</code> lines. Outside any repository it just makes the folder.</p>
 <h3 id="language">Language</h3>
 <p>All user-facing text (validation errors, CLI output, import warnings) goes
 through a small message catalog (<code>i18n.py</code>), keyed by token and looked up at
@@ -984,7 +1027,7 @@ own licenses, run as they are, not bundled: melt/MLT (LGPL), kdenlive
 realesrgan-ncnn-vulkan (MIT; its models BSD-3-Clause), which <code>fetch</code>
 offers to download from its own releases.</p>
 </main>
-<footer>video-as-code · <a href="https://github.com/juanramirez/video-as-code">GitHub</a> · <a href="https://github.com/juanramirez/video-as-code/blob/HEAD/LICENSE">MIT License</a><br>Built with video-as-code docs --public on 2026-11-22, with melt 7.36.1: the gallery&#x27;s previews are real renders, over generated pictures.</footer>
+<footer>video-as-code · <a href="https://github.com/juanramirez/video-as-code">GitHub</a> · <a href="https://github.com/juanramirez/video-as-code/blob/HEAD/LICENSE">Licencia MIT</a><br>Generado con video-as-code docs --public el 2026-12-29, con melt 7.36.1: las vistas previas de la galería son renders reales, sobre imágenes generadas.</footer>
 <script>
 // a link here to a row opens nothing more, but shows it: scrolled to, below the bar
 if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({block: "center"}); }

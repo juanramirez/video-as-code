@@ -738,8 +738,8 @@
     },
     "description": {
      "type": "string",
-     "description": "Its description.",
-     "markdownDescription": "Its description."
+     "description": "Its description, a template: `{title}`, `{date}` (the day it was uploaded, kept on later updates), `{year}`, `{song}` and `{song_url}` (from `song:`) are filled in; `{{` and `}}` are literal braces. An unknown `{name}` is an error. `--dry-run` shows it filled in.",
+     "markdownDescription": "Its description, a template: `{title}`, `{date}` (the day it was uploaded, kept on later updates), `{year}`, `{song}` and `{song_url}` (from `song:`) are filled in; `{{` and `}}` are literal braces. An unknown `{name}` is an error. `--dry-run` shows it filled in."
     },
     "privacy": {
      "enum": [
@@ -802,6 +802,50 @@
      "type": "boolean",
      "description": "Whether it's made for kids, as YouTube asks of every video.\n\nDefault: `false`",
      "markdownDescription": "Whether it's made for kids, as YouTube asks of every video.\n\nDefault: `false`"
+    },
+    "song": {
+     "type": "object",
+     "additionalProperties": false,
+     "minProperties": 1,
+     "properties": {
+      "title": {
+       "type": "string"
+      },
+      "url": {
+       "type": "string"
+      }
+     },
+     "description": "`{title: ..., url: ...}`, what `{song}` and `{song_url}` say.",
+     "markdownDescription": "`{title: ..., url: ...}`, what `{song}` and `{song_url}` say."
+    },
+    "thumbnail": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "object",
+       "required": [
+        "at"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "at": {
+         "anyOf": [
+          {
+           "type": "number",
+           "minimum": 0
+          },
+          {
+           "type": "string"
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "description": "A picture (relative to the YAML), or `{at: 12.5}` (or `{at: \"1:20\"}`), that frame of the video being published. Set on every `publish`. YouTube only takes it from a channel verified by phone; if it refuses, the video stays up and `publish` says so. Needs `ffmpeg`.\n\nDefault: YouTube picks one",
+     "markdownDescription": "A picture (relative to the YAML), or `{at: 12.5}` (or `{at: \"1:20\"}`), that frame of the video being published. Set on every `publish`. YouTube only takes it from a channel verified by phone; if it refuses, the video stays up and `publish` says so. Needs `ffmpeg`.\n\nDefault: YouTube picks one"
     }
    },
    "additionalProperties": false
@@ -905,6 +949,43 @@
      ],
      "description": "Where `video-as-code publish` puts the rendered video: for now `youtube:` (below).",
      "markdownDescription": "Where `video-as-code publish` puts the rendered video: for now `youtube:` (below)."
+    },
+    "cover": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "minProperties": 1,
+       "maxProperties": 1,
+       "properties": {
+        "path": {
+         "type": "string"
+        },
+        "source": {
+         "$ref": "#/definitions/source"
+        },
+        "url": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "minItems": 1
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "description": "A picture shown as the video's first frame, which galleries such as Google Photos use as its thumbnail: a path (relative to the YAML), `{source: ...}` (an item of the album) or `{url: ...}`. It covers one frame, above every track; length and sound stay as they are. One the size of the canvas fills it. Not with `parts:`.",
+     "markdownDescription": "A picture shown as the video's first frame, which galleries such as Google Photos use as its thumbnail: a path (relative to the YAML), `{source: ...}` (an item of the album) or `{url: ...}`. It covers one frame, above every track; length and sound stay as they are. One the size of the canvas fills it. Not with `parts:`."
     }
    },
    "additionalProperties": false,
@@ -1017,6 +1098,11 @@
      ],
      "description": "Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so `crop` works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side.\n\nExample: `180`",
      "markdownDescription": "Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so `crop` works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side.\n\nExample: `180`"
+    },
+    "mirror": {
+     "type": "boolean",
+     "description": "Flip the picture left to right, after `rotate` and before the rest (so `crop` works on the flipped picture): for a selfie saved mirrored, with its writing backwards.\n\nExample: `true`",
+     "markdownDescription": "Flip the picture left to right, after `rotate` and before the rest (so `crop` works on the flipped picture): for a selfie saved mirrored, with its writing backwards.\n\nExample: `true`"
     },
     "trim": {
      "type": "array",
@@ -1513,13 +1599,13 @@
     },
     "fade_in": {
      "type": "number",
-     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence.",
-     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence."
+     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence.",
+     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence."
     },
     "fade_out": {
      "type": "number",
-     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence.",
-     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none); on audio, from/to silence."
+     "description": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence.",
+     "markdownDescription": "Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence."
     },
     "fade_in_level": {
      "type": "number",
