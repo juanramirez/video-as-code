@@ -369,6 +369,12 @@ def test_build_says_the_seed(plugin, tmp_path: Path, pictures, capsys, monkeypat
     assert again == drawn and "seed:" not in said
 
 
+def test_the_example(plugin):
+    resolved = load_and_resolve(Path(__file__).resolve().parent.parent / "examples" / "ink-flip" / "project.yaml")
+    drawn = [_uniforms(t.melt)["variant"] for t in resolved.melt_transitions]
+    assert drawn == ["0", "1", "2", "3", "4"]  # one of each movement
+
+
 def test_one_scene_after_another(plugin, tmp_path: Path, pictures):
     path = _project(tmp_path, pictures, "variant: turn")
     text = path.read_text(encoding="utf-8")

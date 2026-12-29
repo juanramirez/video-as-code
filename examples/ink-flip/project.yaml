@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://video-as-code.juan-ramirez.es/project.schema.json
+
+# transition: ink_flip - the photo turns into an illustration of itself, is
+# torn into layers of ink that flip over a white page, and the next one comes
+# out of them. Needs, once: video-as-code install-gl-transitions
+project:
+  id: ink_flip_demo
+  title: "ink_flip demo"
+  fps: 30
+  width: 1280
+  height: 800
+
+# One scene per movement, so each can be seen on its own. In your own
+# videos one scene is enough: without `variant:` each transition draws one
+# (`seed:` gives a different, repeatable, draw).
+scenes:
+  - scene: door
+    transition: ink_flip
+    variant: door
+    clips: [assets/sunset.jpg, assets/beach.jpg]
+    duration: 4
+  - scene: turn
+    transition: ink_flip
+    variant: turn
+    clips: [assets/beach.jpg, assets/forest.jpg]
+    duration: 4
+  - scene: pass
+    transition: ink_flip
+    variant: pass
+    clips: [assets/forest.jpg, assets/city.jpg]
+    duration: 4
+  - scene: dive
+    transition: ink_flip
+    variant: dive
+    clips: [assets/city.jpg, assets/sunset.jpg]
+    duration: 4
+  - scene: approach
+    transition: ink_flip
+    variant: approach
+    clips: [assets/sunset.jpg, assets/beach.jpg]
+    duration: 4
