@@ -19,6 +19,7 @@ import functools
 import hashlib
 import re
 import time
+from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
 
 from . import gltransitions
@@ -97,3 +98,26 @@ def parse(raw: Mapping, pair: tuple[str, str], ctx: str, errors: list[str]) -> O
         f"ink:{ink:.10g} perspective:{perspective:.10g} background:{rgb}"
     )
     return MeltService(gltransitions.SERVICE, (("shader", str(SHADER)), ("progress", "0=0;-1=1"), ("uniforms", uniforms)))
+
+
+def from_properties(props: dict[str, str]) -> Optional[dict]:
+    """The keys, for the properties of a frei0r.gltransition running this
+    shader (reverse.py): `variant` (the drawn one) and what differs from
+    the defaults. None for any other shader."""
+    shader = Path(props.get("shader", ""))
+    if (shader.name, shader.parent.name, shader.parent.parent.name) != (SHADER.name, "own", gltransitions.DATA_DIR.name):
+        return None
+    values = dict(item.split(":", 1) for item in props.get("uniforms", "").split() if ":" in item)
+    try:
+        keys: dict[str, Any] = {"variant": VARIANTS[int(values["variant"])]}
+        if values["direction"] == "-1":
+            keys["direction"] = "left"
+        for key, default in (("ink", 1.0), ("perspective", 0.5)):
+            if float(values[key]) != default:
+                keys[key] = float(values[key])
+        color = "#" + "".join(f"{round(float(v) * 255):02X}" for v in values["background"].split(","))
+    except (KeyError, ValueError, IndexError):
+        return None
+    if color != DEFAULT_BACKGROUND:
+        keys["background"] = color
+    return keys

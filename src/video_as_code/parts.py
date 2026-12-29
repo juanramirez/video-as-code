@@ -37,7 +37,7 @@ from typing import Any, Optional
 
 import yaml
 
-from . import gltransitions, lumas, meltpass
+from . import gltransitions, inkflip, lumas, meltpass
 from . import presets as presets_mod
 from .errors import ValidationErrors
 from .i18n import msg
@@ -57,9 +57,9 @@ PARTS_TRACKS = ("Parts A", "Parts B")  # (alternating, like scenes.py's)
 _CONTAINER_KEYS = {"project", "parts"}  # (presets ones are gone once expanded)
 _TRANSITION_KEYS = {
     "transition", "transition_duration", "luma", "luma_softness", "luma_reverse", "style", "gl", "gl_params",
-    "transition_properties",
+    "transition_properties", *inkflip.KEYS,
 }
-_BETWEEN_PARTS = ("none", "dissolve", "wipe", "affine", "iris", "flip", "gl")
+_BETWEEN_PARTS = ("none", "dissolve", "wipe", "affine", "iris", "flip", "gl", inkflip.NAME)
 
 
 def _read(path: Path) -> dict:
@@ -208,7 +208,7 @@ def _part_name(file: Path, root_dir: Path) -> str:
     return rel.with_suffix("").as_posix()
 
 
-def _transition(entry: dict, ctx: str, a: str, b: str, start: float, errors: list[str]):
+def _transition(entry: dict, ctx: str, a: str, b: str, start: float, errors: list[str], pair: tuple[str, str]):
     """(overlap seconds, extra placement keys for the top clip, a spec or
     None) for the transition into a part, from its entry's keys."""
     kind = entry.get("transition", "none")
@@ -218,7 +218,7 @@ def _transition(entry: dict, ctx: str, a: str, b: str, start: float, errors: lis
         return 0.0, None
     if kind == "none":
         return 0.0, None
-    overlap = float(entry.get("transition_duration", 1.0))
+    overlap = float(entry.get("transition_duration", inkflip.DEFAULT_DURATION if kind == inkflip.NAME else 1.0))
     end = start + overlap
     if kind == "wipe":
         luma = entry.get("luma", "linear_x")
@@ -230,6 +230,9 @@ def _transition(entry: dict, ctx: str, a: str, b: str, start: float, errors: lis
         return overlap, WipeTransitionSpec(a, b, start, end, luma, softness or 0.0, bool(entry.get("luma_reverse", False)))
     if kind == "affine":
         return overlap, AffineTransitionSpec(a, b, start, end, entry.get("style", "zoom"))
+    if kind == inkflip.NAME:
+        service = inkflip.parse(entry, pair, ctx, errors)
+        return overlap, MeltTransitionSpec(a, b, start, end, service) if service else None
     if kind == "gl":
         service = gltransitions.parse(entry.get("gl"), entry.get("gl_params"), ctx, errors)
         return overlap, MeltTransitionSpec(a, b, start, end, service) if service else None
@@ -261,7 +264,8 @@ def _container(
         start, extra = cursor, {}
         if i > 0:
             ctx = f"{file.name}: parts[{i}]"
-            overlap, spec = _transition(entry, ctx, PARTS_TRACKS[(i - 1) % 2], PARTS_TRACKS[i % 2], cursor, errors)
+            overlap, spec = _transition(entry, ctx, PARTS_TRACKS[(i - 1) % 2], PARTS_TRACKS[i % 2], cursor, errors,
+                                        (bin_clips[i - 1].id, clip_id))
             if overlap:
                 start = cursor - overlap
                 if isinstance(spec, WipeTransitionSpec):

@@ -267,3 +267,78 @@ def test_the_five_movements_differ(plugin, tmp_path: Path, pictures):
     for i, a in enumerate(inkflip.VARIANTS):
         for b in inkflip.VARIANTS[i + 1 :]:
             assert max(np.abs(x - y).mean() for x, y in zip(shots[a], shots[b])) > 8, (a, b)
+
+
+# --- parts:, transitions:, presets: and import --------------------------------------
+
+import xml.etree.ElementTree as ET  # noqa: E402
+
+import yaml  # noqa: E402
+
+from video_as_code import reverse, xmlgen  # noqa: E402
+
+
+def test_import_back(plugin, tmp_path: Path, pictures):
+    resolved = load_and_resolve(_project(tmp_path, pictures[:2], "variant: dive\ndirection: left\nink: 0.5"))
+    kdenlive = tmp_path / "p.kdenlive"
+    xmlgen.write(resolved, kdenlive)
+    (back,) = reverse.import_kdenlive(kdenlive).data["transitions"]
+    assert {k: v for k, v in back.items() if k not in ("track_a", "track_b", "start", "end")} == {
+        "type": "ink_flip", "variant": "dive", "direction": "left", "ink": 0.5}
+    again = inkflip.parse(back, ("x", "y"), "t", [])
+    assert again == resolved.melt_transitions[0].melt
+
+
+def test_import_back_keeps_a_drawn_variant_and_a_background(plugin, tmp_path: Path, pictures):
+    resolved = load_and_resolve(_project(tmp_path, pictures[:2], 'background: "#102030"'))
+    kdenlive = tmp_path / "p.kdenlive"
+    xmlgen.write(resolved, kdenlive)
+    (back,) = reverse.import_kdenlive(kdenlive).data["transitions"]
+    assert back["variant"] in inkflip.VARIANTS and back["background"] == "#102030"
+    assert inkflip.parse(back, ("x", "y"), "t", []) == resolved.melt_transitions[0].melt
+
+
+def _parts(tmp_path: Path, pictures, entry: str) -> Path:
+    head = "project: {id: trip, title: Trip, fps: 25, width: 320, height: 240}\n"
+    for name, picture in zip(("a", "b"), pictures):
+        (tmp_path / f"{name}.yaml").write_text(f"scenes:\n  - duration: 4\n    clips: [{picture}]\n", encoding="utf-8")
+    main = tmp_path / "trip.yaml"
+    main.write_text(f"{head}parts:\n  - a.yaml\n  - {entry}\n", encoding="utf-8")
+    return main
+
+
+def test_between_parts(plugin, tmp_path: Path, pictures):
+    resolved = load_and_resolve(_parts(tmp_path, pictures, "{file: b.yaml, transition: ink_flip, variant: dive}"))
+    (t,) = resolved.melt_transitions
+    assert t.end_frame - t.start_frame + 1 == pytest.approx(50, abs=1)
+    assert "variant:3" in dict(t.melt.properties)["uniforms"]
+    kdenlive = tmp_path / "trip.kdenlive"
+    xmlgen.write(resolved, kdenlive)
+    entries = reverse.import_kdenlive(kdenlive).data["parts"]
+    assert (entries[1]["transition"], entries[1]["variant"]) == ("ink_flip", "dive")
+
+
+def test_in_presets(plugin, tmp_path: Path, pictures):
+    path = _project(tmp_path, pictures[:2], transition="none")
+    text = path.read_text().replace("    transition: none\n", "    use: page\n")
+    path.write_text("presets:\n  page: {transition: ink_flip, variant: approach}\n" + text, encoding="utf-8")
+    (t,) = load_and_resolve(path).melt_transitions
+    assert "variant:4" in dict(t.melt.properties)["uniforms"]
+
+
+def test_an_imported_project_keeps_its_long_stills(plugin, tmp_path: Path, pictures):
+    first = load_and_resolve(_project(tmp_path, pictures, "variant: turn"))
+    kdenlive = tmp_path / "p.kdenlive"
+    xmlgen.write(first, kdenlive)
+    again = tmp_path / "again.yaml"
+    again.write_text(yaml.safe_dump(reverse.import_kdenlive(kdenlive).data), encoding="utf-8")
+    rebuilt = tmp_path / "again.kdenlive"
+    xmlgen.write(load_and_resolve(again), rebuilt)
+
+    def cut(path):  # entries longer than their producer: what MLT would shorten
+        root = ET.parse(path).getroot()
+        lengths = {e.get("id"): int(e.findtext("property[@name='length']") or 0) for e in root if e.tag in ("chain", "producer")}
+        return [(e.get("producer"), e.get("out")) for p in root.findall("playlist") if p.get("id") != "main_bin"
+                for e in p.findall("entry") if 0 < lengths.get(e.get("producer"), 0) <= int(e.get("out"))]
+
+    assert cut(kdenlive) == [] and cut(rebuilt) == []
