@@ -58,7 +58,7 @@ scenes:
   - transition: ink_flip
     transition_duration: 2.0      # default 2.0
     variant: random               # door | turn | pass | dive | approach | random | a list to draw from
-    seed: 0                       # changes the draw
+    seed: 0                       # changes the draw; time = a new draw on every run
     direction: right              # right (as the reference) | left: every movement mirrored
     ink: 1.0                      # 0..1: how much the photo turns to ink; 0 = the movement alone
     perspective: 0.5              # 0..1
@@ -72,6 +72,15 @@ do.
 **Random is reproducible.** The draw depends on `seed` and on the two clips of each transition: the same file always
 renders the same video (the `render --split` cache and `git diff` stay meaningful), and inserting a clip elsewhere
 does not reshuffle the others. Each transition draws on its own, so a variant may come twice in a row.
+
+**`seed: time` draws afresh on every run**, for who wants a different video each time:
+
+- The seed is taken from the clock **once per command**, so all that one command makes agrees with itself: the
+  segments of `render --split` must not draw apart and change variant at a seam.
+- `build` and `render` print the seed they used; writing that number as `seed:` brings the same video back. A
+  `render --split` cut halfway and run again draws anew (and renders its `ink_flip` segments again) unless the number
+  is written.
+- `watch` keeps one seed for as long as it runs: a save does not reshuffle what is on screen.
 
 A wrong value is a validation error naming what is accepted; an audio-only scene is an error, as with `wipe`. Without
 the plugin, the same message `transition: gl` gives.
@@ -100,7 +109,7 @@ the plugin, the same message `transition: gl` gives.
 - The shader and the parsing of the keys above, `import` reading it back (with the variant that was drawn), the JSON
   Schema, the gallery, `README.md` and `docs/project-yaml.md`.
 - `examples/ink-flip/`: a project that renders a demo, with pictures made for it.
-- Tests: parsing and errors, the draw (stable, seeded), and rendered frames (ends equal to the clips, every variant
+- Tests: parsing and errors, the draw (stable, seeded, one per run with `time`), and rendered frames (ends equal to the clips, every variant
   different from them in the middle, the second overlap of a scene not reversed), skipped without the plugin.
 
 ## Validation
