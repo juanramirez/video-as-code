@@ -325,7 +325,8 @@ def segment_key(root: ET.Element, base: Path, extras: list[str], audio: bool = F
         h.update(b"\0" + extra.encode())
     files = set()
     for prop in root.iter("property"):
-        if prop.get("name") == "resource" and prop.text:
+        # (a shader: an upgraded one draws differently)
+        if prop.get("name") in ("resource", "shader") and prop.text:
             path = _resource_path(prop.text, base)
             if path.is_file():
                 files.add(path)

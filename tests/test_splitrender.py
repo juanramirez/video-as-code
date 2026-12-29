@@ -357,3 +357,13 @@ def test_many_short_segments_join_without_drifting(tmp_path: Path):
                             str(out)], capture_output=True, text=True).stdout.split()
     assert len(times) == 300
     assert abs(float(times[-1]) - 299 / 30) < 0.002  # (without the durations: 9.957 - 10 ms early)
+
+
+def test_cache_key_follows_the_shader(tmp_path: Path):
+    """A shader rewritten (an upgrade) must render its segments again."""
+    shader = tmp_path / "mine.glsl"
+    shader.write_text("one", encoding="utf-8")
+    root = ET.fromstring(f'<mlt><transition><property name="shader">{shader}</property></transition></mlt>')
+    before = splitrender.segment_key(root, tmp_path, [])
+    shader.write_text("another", encoding="utf-8")
+    assert splitrender.segment_key(root, tmp_path, []) != before
