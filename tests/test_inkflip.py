@@ -271,6 +271,7 @@ def test_the_five_movements_differ(plugin, tmp_path: Path, pictures):
 
 # --- parts:, transitions:, presets: and import --------------------------------------
 
+import re  # noqa: E402
 import xml.etree.ElementTree as ET  # noqa: E402
 
 import yaml  # noqa: E402
@@ -342,3 +343,27 @@ def test_an_imported_project_keeps_its_long_stills(plugin, tmp_path: Path, pictu
                 for e in p.findall("entry") if 0 < lengths.get(e.get("producer"), 0) <= int(e.get("out"))]
 
     assert cut(kdenlive) == [] and cut(rebuilt) == []
+
+
+# --- seed: time, said -------------------------------------------------------------------
+
+from video_as_code import cli  # noqa: E402
+
+
+def _build(path: Path, capsys, monkeypatch) -> tuple[str, str]:
+    """(what `build` said, the uniforms it wrote), in a process of its own."""
+    monkeypatch.setattr(inkflip, "_time_seed_taken", False)
+    inkflip.run_seed.cache_clear()
+    assert cli.main(["build", str(path)]) == 0
+    out = capsys.readouterr()
+    root = ET.parse(path.with_suffix(".kdenlive")).getroot()
+    return out.out + out.err, " | ".join(p.text for p in root.iter("property") if p.get("name") == "uniforms")
+
+
+def test_build_says_the_seed(plugin, tmp_path: Path, pictures, capsys, monkeypatch):
+    path = _project(tmp_path, pictures, "seed: time")
+    said, drawn = _build(path, capsys, monkeypatch)
+    seed = re.search(r"seed: (\d+)", said).group(1)
+    path.write_text(path.read_text().replace("seed: time", f"seed: {seed}"), encoding="utf-8")
+    said, again = _build(path, capsys, monkeypatch)
+    assert again == drawn and "seed:" not in said

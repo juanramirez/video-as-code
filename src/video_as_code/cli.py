@@ -20,7 +20,7 @@ import yaml
 
 from . import durable
 from . import (
-    autoprune, doctor, fetch, fetch_resolve, gallery, gltransitions, gphotos,
+    autoprune, doctor, fetch, fetch_resolve, gallery, gltransitions, gphotos, inkflip,
     i18n, lumas, mltdata, osp, parts, probe, provenance, proxies, reverse, sources_lock,
     splitrender, timecode, trackpack, upscale, videorepo, watch, xmlgen,
 )
@@ -186,6 +186,13 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def _say_ink_flip_seed() -> None:
+    """`transition: ink_flip` with `seed: time`: the seed this run took."""
+    seed = inkflip.time_seed_used()
+    if seed is not None:
+        print(msg("cli.ink_flip_seed", seed=seed), file=sys.stderr)
+
+
 def cmd_build(args: argparse.Namespace) -> int:
     yaml_path = Path(args.project)
     fmt = args.format or ("openshot" if args.output and Path(args.output).suffix.lower() == ".osp" else "kdenlive")
@@ -197,6 +204,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     except KdenliveAsCodeError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+    _say_ink_flip_seed()
     original = resolved
     resolved = _with_proxies(resolved, args.proxy)
     if resolved is None:
@@ -455,6 +463,7 @@ def cmd_render(args: argparse.Namespace) -> int:
         print(msg("cli.render_missing_melt"), file=sys.stderr)
         return 1
     output.parent.mkdir(parents=True, exist_ok=True)  # (e.g. output/ in a fresh clone)
+    _say_ink_flip_seed()
     original = resolved
     resolved = _with_proxies(resolved, args.proxy)
     if resolved is None:

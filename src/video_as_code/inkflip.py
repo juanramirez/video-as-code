@@ -43,6 +43,15 @@ def run_seed() -> int:
     return time.time_ns() % 2**31
 
 
+_time_seed_taken = False
+
+
+def time_seed_used() -> Optional[int]:
+    """run_seed(), if a transition of this process was drawn with it - what
+    `build` and `render` say, to write as `seed:` and get it again."""
+    return run_seed() if _time_seed_taken else None
+
+
 def draw(choices: Sequence[str], seed: int, pair: tuple[str, str]) -> str:
     """One of `choices` for this seed and these two clips - the same in
     every process (unlike hash())."""
@@ -91,7 +100,11 @@ def parse(raw: Mapping, pair: tuple[str, str], ctx: str, errors: list[str]) -> O
     if len(errors) > before:
         return None
 
-    name = draw(choices, run_seed() if seed == "time" else seed, pair)
+    if seed == "time":
+        global _time_seed_taken
+        _time_seed_taken = True
+        seed = run_seed()
+    name = draw(choices, seed, pair)
     rgb = ",".join(format(int(background[i : i + 2], 16) / 255, ".10g") for i in (1, 3, 5))
     uniforms = (
         f"variant:{VARIANTS.index(name)} direction:{1 if direction == 'right' else -1} "
