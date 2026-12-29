@@ -90,22 +90,86 @@ Pose incoming_door(float t, int layer) {
     return p;
 }
 
+// pass: the card backs off to half its size, then tips over and leaves past
+// the upper left corner, coming at the camera
+Pose outgoing_pass(float t, int layer) {
+    Pose p = flat_pose(mix(0.95, 0.55, ramp(-0.02, 0.07, t)) - 0.1 * ramp(0.07, 0.25, t));
+    float gone = ramp(0.24, 0.64, t);
+    p.center = vec3(-2.3, 1.2, 1.4) * gone + vec3(0.0, 0.08, 0.0);
+    // the lighter tones slide off their own way
+    p.center.xy += spread(layer) * vec2(0.38, 0.3) * sin(PI * clamp(t / 0.56, 0.0, 1.0));
+    p.yaw = 0.9 * ramp(0.23, 0.45, t) + spread(layer) * 0.25 * ramp(0.05, 0.4, t);
+    p.roll = 0.45 * ramp(0.23, 0.45, t);
+    p.shown = t < 0.62;
+    return p;
+}
+
+// and the next one sweeps in from the right, steeply turned, and settles
+Pose incoming_pass(float t, int layer) {
+    float here = ramp(0.4, 0.7, t);
+    float apart = 1.0 - ramp(0.9, 1.0, t);
+    Pose p = flat_pose(mix(0.72, 1.0, ramp(0.9, 1.0, t)));
+    p.scale *= 1.0 - spread(layer) * 0.32 * apart;
+    p.center = vec3(2.2, -0.2, 0.8) * (1.0 - here);
+    p.yaw = -1.3 * (1.0 - here) - spread(layer) * 0.25 * (1.0 - ramp(0.6, 0.85, t));
+    p.roll = -0.4 * (1.0 - here);
+    p.shown = t >= 0.4;
+    return p;
+}
+
+// dive and approach: the card just backs off, small, into the middle
+Pose outgoing_recede(float t, int layer, float to) {
+    Pose p = flat_pose(mix(0.96, to, ramp(0.05, 0.5, t)));
+    p.center.y = 0.03 * ramp(0.05, 0.5, t);
+    p.yaw = spread(layer) * 0.12 * sin(PI * clamp(t / 0.8, 0.0, 1.0));
+    p.shown = t < 0.82;
+    return p;
+}
+
+// dive: a tilted plane crosses in from the upper left, over it, and levels out
+Pose incoming_dive(float t, int layer) {
+    float here = ramp(0.4, 0.78, t);
+    float away = 1.0 - here;
+    Pose p = flat_pose(1.0);
+    p.center = vec3(-2.0, 1.3, 0.7) * away * away;
+    p.yaw = 0.85 * away + spread(layer) * 0.3 * away;
+    p.pitch = 0.35 * away;
+    p.roll = -0.42 * away;
+    p.shown = t >= 0.42;
+    return p;
+}
+
+// approach: it comes from behind the camera, huge and face on
+Pose incoming_approach(float t, int layer) {
+    float away = 1.0 - ramp(0.5, 0.76, t);
+    Pose p = flat_pose(1.0 + away * away * 1.1);
+    p.scale *= 1.0 + spread(layer) * 0.12 * away;
+    p.shown = t >= 0.52;
+    return p;
+}
+
 Pose outgoing_pose(int v, float t, int layer) {
     if (v == 0) return outgoing_door(t, layer);
+    if (v == 2) return outgoing_pass(t, layer);
+    if (v == 3) return outgoing_recede(t, layer, 0.5);
+    if (v == 4) return outgoing_recede(t, layer, 0.54);
     return outgoing_turn(t, layer);
 }
 
 Pose incoming_pose(int v, float t, int layer) {
     if (v == 0) return incoming_door(t, layer);
+    if (v == 2) return incoming_pass(t, layer);
+    if (v == 3) return incoming_dive(t, layer);
+    if (v == 4) return incoming_approach(t, layer);
     return incoming_turn(t, layer);
 }
 
 // when each movement's outgoing card has lost every tone, and when its
 // incoming one begins to get them back
-float outgoing_end(int v) { return v == 0 ? 0.88 : 0.62; }
-float incoming_start(int v) { return v == 0 ? 0.5 : 0.48; }
+float outgoing_end(int v) { return v == 0 ? 0.88 : (v == 1 ? 0.62 : (v == 2 ? 0.68 : 0.82)); }
+float incoming_start(int v) { return v == 0 ? 0.5 : (v == 2 ? 0.45 : 0.48); }
 // whether the incoming card gets its shadows back before its highlights
-bool shadows_first(int v) { return v == 1; }
+bool shadows_first(int v) { return v == 1 || v >= 3; }
 
 // ---- the ink -------------------------------------------------------------
 
@@ -153,8 +217,11 @@ bool incoming_ink(vec2 uv, float t, out vec3 color) {
         missing = luma > mix(1.01, mix(0.42, 1.01, ramp(start, 0.93, t)), ink);
     } else {
         // the lightest first, washed out, the darkest last
-        missing = luma < mix(-0.01, mix(1.0, -0.01, ramp(start, 0.93, t)), ink);
-        color = mix(color, background, 0.55 * (1.0 - ramp(start + 0.1, 0.9, t)) * ink);
+        // (pass's stays torn until the very end)
+        float done = variant == 2 ? 1.0 : 0.93;
+        missing = luma < mix(-0.01, mix(1.0, -0.01, pow(ramp(start, done, t), variant == 2 ? 0.65 : 1.0)), ink);
+        float wash = variant == 2 ? 0.3 : 0.55;
+        color = mix(color, background, wash * (1.0 - ramp(start + 0.1, 0.9, t)) * ink);
     }
     return !(missing || contour(luma, width * ink));
 }
@@ -219,7 +286,10 @@ vec4 transition(vec2 uv) {
             vec2 at;
             float far;
             // (the incoming card wins a tie)
-            if (!hit(pose, s, t, at, far) || far > nearest + (side == 1 ? 1e-4 : -1e-4)) continue;
+            if (!hit(pose, s, t, at, far)) continue;
+            // (dive's and approach's incoming card passes over the other)
+            if (side == 1 && variant >= 3) far = 0.0;
+            if (far > nearest + (side == 1 ? 1e-4 : -1e-4)) continue;
             vec3 got;
             bool inked = side == 0 ? outgoing_ink(at, t, got) : incoming_ink(at, t, got);
             if (!inked) continue;

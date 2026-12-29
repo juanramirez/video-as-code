@@ -257,3 +257,13 @@ def test_door_shows_its_back_on_one_side(plugin, tmp_path: Path, pictures):
     assert red.sum() > 500 and blue.sum() > 500
     assert np.flatnonzero((red | blue).any(axis=0))[0] > 150  # all of it right of the middle
     assert np.flatnonzero(blue.any(axis=0)).mean() < np.flatnonzero(red.any(axis=0)).mean()
+
+
+def test_the_five_movements_differ(plugin, tmp_path: Path, pictures):
+    shots = {
+        name: _frames(_rendered(tmp_path / name, pictures[:2], f"variant: {name}\nink: 0"), _at(0.3), _at(0.55), _at(0.7))
+        for name in inkflip.VARIANTS
+    }
+    for i, a in enumerate(inkflip.VARIANTS):
+        for b in inkflip.VARIANTS[i + 1 :]:
+            assert max(np.abs(x - y).mean() for x, y in zip(shots[a], shots[b])) > 8, (a, b)
