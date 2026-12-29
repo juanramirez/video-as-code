@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
-from . import glfilters, gltransitions, lumas, meltpass, probe, titles, xmlgen
+from . import glfilters, gltransitions, inkflip, lumas, meltpass, probe, titles, xmlgen
 from .i18n import msg
 from .timecode import FrameRate, resolve_fps
 
@@ -910,6 +910,9 @@ class Importer:
                 return {"type": "affine", "track_a": track_a, "track_b": track_b, "start": start_s, "end": end_s, "style": style}
 
         if service == gltransitions.SERVICE:
+            ink = inkflip.from_properties(props)
+            if ink is not None:
+                return {"type": inkflip.NAME, "track_a": track_a, "track_b": track_b, "start": start_s, "end": end_s, **ink}
             gl = gltransitions.from_properties(props)
             if gl is not None:
                 name, params = gl
@@ -1015,6 +1018,15 @@ class Importer:
         notes = _props(main_bin).get("kdenlive:documentnotes") if main_bin is not None else None
         if notes:
             project_yaml["notes"] = notes
+        # a still placed for longer than default_image_duration (4 s) would
+        # be cut short on the way back: as long as the longest one here
+        stills = [
+            int(_props(e).get("length", "0"))
+            for e in self.root
+            if _props(e).get("mlt_service") == "qimage" and _props(e).get("length", "").isdigit()
+        ]
+        if stills and self.fps.frames_to_seconds(max(stills)) > 4.0:
+            project_yaml["default_image_duration"] = round(self.fps.frames_to_seconds(max(stills)), 3)
 
         files: dict[str, dict] = {}
         parts_yaml = self.parts_of(sequence, "", files)
@@ -1158,6 +1170,8 @@ class Importer:
                     return keys
                 if kind == "affine":
                     return {"transition": "affine", "style": found["style"]}
+                if kind == inkflip.NAME:
+                    return {"transition": kind, **{k: found[k] for k in inkflip.KEYS if k in found}}
                 if kind == "gl":
                     return {"transition": "gl", "gl": found["gl"], **({"gl_params": found["gl_params"]} if found.get("gl_params") else {})}
                 return {"transition": kind, **({"transition_properties": found["properties"]} if found.get("properties") else {})}
