@@ -1,0 +1,191 @@
+// ink_flip (video-as-code, MIT): the outgoing clip turns into ink on paper as
+// its card moves away in 3D, and the incoming one is inked back in. Run by
+// frei0r.gltransition (gltransition.c): getFromColor/getToColor, progress,
+// ratio; uv is bottom-up.
+//
+// Each card is a plane seen by a pinhole camera. At z = 0, unturned and at
+// scale 1, it fills the frame exactly: x in [-ratio, ratio], y in [-1, 1].
+// The ink comes from the clip's own brightness: a texel is either on the
+// card or bare paper (what lies behind shows). Three tone layers - light,
+// middle, dark - are each a card of their own, a little apart while they
+// move.
+
+uniform int variant;       // 0 door, 1 turn, 2 pass, 3 dive, 4 approach
+uniform float direction;   // 1, or -1: everything mirrored
+uniform float ink;         // 0..1
+uniform float perspective; // 0..1
+uniform vec3 background;
+
+const float PI = 3.14159265;
+const float HALF_PI = 1.57079633;
+
+struct Pose {
+    vec3 center;
+    float yaw, pitch, roll;
+    float scale;
+    bool shown;
+};
+
+float ramp(float a, float b, float x) { return smoothstep(a, b, x); }
+
+// linear between the keys, held beyond them
+float keys3(float t, vec2 a, vec2 b, vec2 c) {
+    if (t <= a.x) return a.y;
+    if (t <= b.x) return mix(a.y, b.y, (t - a.x) / (b.x - a.x));
+    if (t <= c.x) return mix(b.y, c.y, (t - b.x) / (c.x - b.x));
+    return c.y;
+}
+
+float keys4(float t, vec2 a, vec2 b, vec2 c, vec2 d) {
+    return t <= c.x ? keys3(t, a, b, c) : mix(c.y, d.y, clamp((t - c.x) / (d.x - c.x), 0.0, 1.0));
+}
+
+// layers: 0 light, 1 middle, 2 dark
+float spread(int layer) { return ink * float(layer - 1); }
+
+// ---- the movements ---------------------------------------------------------
+
+Pose flat_pose(float scale) { return Pose(vec3(0.0), 0.0, 0.0, 0.0, scale, true); }
+
+Pose outgoing_turn(float t, int layer) {
+    float away = ramp(0.0, 0.25, t);
+    Pose p = flat_pose(mix(0.9, 0.58, away) - 0.08 * ramp(0.3, 0.5, t));
+    p.yaw = mix(0.14, 0.05, away) + HALF_PI * ramp(0.26, 0.5, t);
+    p.yaw += spread(layer) * 0.3 * sin(PI * clamp(t / 0.5, 0.0, 1.0));
+    p.shown = t < 0.5;
+    return p;
+}
+
+Pose incoming_turn(float t, int layer) {
+    Pose p = flat_pose(mix(0.5, 0.62, ramp(0.5, 0.75, t)));
+    p.scale = mix(p.scale, 1.0, ramp(0.78, 1.0, t));
+    p.yaw = -HALF_PI * (1.0 - ramp(0.5, 0.8, t));
+    p.yaw += spread(layer) * 0.35 * sin(PI * clamp((t - 0.5) / 0.45, 0.0, 1.0));
+    p.shown = t >= 0.5;
+    return p;
+}
+
+Pose outgoing_pose(int v, float t, int layer) { return outgoing_turn(t, layer); }
+Pose incoming_pose(int v, float t, int layer) { return incoming_turn(t, layer); }
+
+// when each movement's outgoing card has lost every tone, and when its
+// incoming one begins to get them back
+float outgoing_end(int v) { return 0.55; }
+float incoming_start(int v) { return 0.46; }
+
+// ---- the ink -------------------------------------------------------------
+
+float luma_of(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+int tone_of(float luma) { return luma > 0.62 ? 0 : (luma > 0.34 ? 1 : 2); }
+
+// the harder colours of a print
+vec3 printed(vec3 c, float amount) {
+    vec3 hard = clamp((c - 0.5) * 1.25 + 0.52, 0.0, 1.0);
+    hard = mix(hard, floor(hard * 6.0 + 0.5) / 6.0, 0.5);
+    return mix(c, hard, amount);
+}
+
+// white lines along the contours of equal brightness, `width` of each band
+bool contour(float luma, float width) {
+    return luma > 0.22 && fract(luma * 11.0) < width;
+}
+
+// The clip's ink at uv, or false for bare paper.
+bool outgoing_ink(vec2 uv, float t, out vec3 color) {
+    vec4 texel = getFromColor(uv);
+    float luma = luma_of(texel.rgb);
+    float end = outgoing_end(variant);
+    // tones go from the lightest down
+    float limit = mix(1.01, -0.01, pow(clamp(t / end, 0.0, 1.0), 0.8));
+    float width = 0.5 * ramp(0.0, 0.08, t);
+    color = printed(texel.rgb, ink * ramp(0.0, 0.1, t));
+    if (texel.a < 0.5) return false;
+    if (ink > 0.0 && (luma > mix(1.01, limit, ink) || contour(luma, width * ink))) return false;
+    return true;
+}
+
+bool incoming_ink(vec2 uv, float t, out vec3 color) {
+    vec4 texel = getToColor(uv);
+    float luma = luma_of(texel.rgb);
+    float start = incoming_start(variant);
+    // and come back in the same order, the lightest first, washed out
+    float limit = mix(1.0, -0.01, ramp(start, 0.93, t));
+    float width = 0.45 * (1.0 - ramp(0.72, 1.0, t));
+    float wash = 0.55 * (1.0 - ramp(start + 0.1, 0.9, t));
+    color = mix(printed(texel.rgb, ink * (1.0 - ramp(0.85, 1.0, t))), background, wash * ink);
+    if (texel.a < 0.5) return false;
+    if (ink > 0.0 && (luma < mix(-0.01, limit, ink) || contour(luma, width * ink))) return false;
+    return true;
+}
+
+// ---- the camera --------------------------------------------------------------
+
+float camera_distance() { return mix(6.5, 1.5, perspective) ; }
+
+// the camera looks a little down while the cards are away: what comes near
+// drops, what goes far rises
+float camera_tilt(float t) { return 0.27 * ramp(0.0, 0.12, t) * (1.0 - ramp(0.82, 0.98, t)); }
+
+vec3 tilted(vec3 v, float a) {
+    return vec3(v.x, cos(a) * v.y + sin(a) * v.z, -sin(a) * v.y + cos(a) * v.z);
+}
+
+// Where the ray through screen point s meets a card: uv on it, and how far.
+bool hit(Pose pose, vec2 s, float t, out vec2 uv, out float far) {
+    float d = camera_distance();
+    float a = camera_tilt(t);
+    vec3 origin = tilted(vec3(0.0, 0.0, d), a);
+    vec3 ray = tilted(vec3(s, -d), a);
+    mat3 roll = mat3(cos(pose.roll), sin(pose.roll), 0.0, -sin(pose.roll), cos(pose.roll), 0.0, 0.0, 0.0, 1.0);
+    mat3 yaw = mat3(cos(pose.yaw), 0.0, -sin(pose.yaw), 0.0, 1.0, 0.0, sin(pose.yaw), 0.0, cos(pose.yaw));
+    mat3 pitch = mat3(1.0, 0.0, 0.0, 0.0, cos(pose.pitch), sin(pose.pitch), 0.0, -sin(pose.pitch), cos(pose.pitch));
+    mat3 turn = roll * yaw * pitch;
+    vec3 right = turn * vec3(1.0, 0.0, 0.0), up = turn * vec3(0.0, 1.0, 0.0);
+    vec3 normal = cross(right, up);
+    float facing = dot(ray, normal);
+    if (abs(facing) < 1e-5) return false;
+    far = dot(pose.center - origin, normal) / facing;
+    if (far <= 0.05) return false;
+    vec3 point = origin + far * ray - pose.center;
+    vec2 local = vec2(dot(point, right) / (ratio * pose.scale), dot(point, up) / pose.scale);
+    if (abs(local.x) > 1.0 || abs(local.y) > 1.0) return false;
+    uv = vec2(local.x * direction, local.y) * 0.5 + 0.5;
+    return true;
+}
+
+// the floor's faint shadow, under where the card stands
+vec3 paper(vec2 s, float t) {
+    float away = ramp(0.02, 0.15, t) * (1.0 - ramp(0.8, 0.95, t));
+    float depth = clamp((-0.5 - s.y) / 0.3, 0.0, 1.0); // 0 at the back edge
+    float inside = step(-0.8, s.y) * step(s.y, -0.5) * step(abs(s.x), 0.7 + 0.25 * depth);
+    return background * (1.0 - 0.025 * away * inside);
+}
+
+vec4 transition(vec2 uv) {
+    if (progress <= 0.0) return getFromColor(uv);
+    if (progress >= 1.0) return getToColor(uv);
+    float t = progress;
+    vec2 s = (uv * 2.0 - 1.0) * vec2(ratio, 1.0);
+    s.x *= direction;
+
+    vec3 color = paper(s, t);
+    float nearest = 1e9;
+    for (int layer = 0; layer < 3; layer++) {
+        for (int side = 0; side < 2; side++) {
+            Pose pose = side == 0 ? outgoing_pose(variant, t, layer) : incoming_pose(variant, t, layer);
+            if (!pose.shown) continue;
+            vec2 at;
+            float far;
+            // (the incoming card wins a tie)
+            if (!hit(pose, s, t, at, far) || far > nearest + (side == 1 ? 1e-4 : -1e-4)) continue;
+            vec3 got;
+            bool inked = side == 0 ? outgoing_ink(at, t, got) : incoming_ink(at, t, got);
+            if (!inked) continue;
+            if (ink > 0.0 && tone_of(luma_of((side == 0 ? getFromColor(at) : getToColor(at)).rgb)) != layer) continue;
+            color = got;
+            nearest = far;
+        }
+    }
+    return vec4(color, 1.0);
+}

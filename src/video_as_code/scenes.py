@@ -118,7 +118,7 @@ from typing import Any, Optional
 
 from . import probe
 from .i18n import msg
-from . import gltransitions, lumas, meltpass
+from . import gltransitions, inkflip, lumas, meltpass
 from .models import (
     AFFINE_STYLES,
     AffineTransitionSpec,
@@ -315,15 +315,20 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
         # melt/<service> and gl both become an MLT transition between the
         # two alternating tracks (MeltTransitionSpec)
         is_melt = transition == "gl" or (isinstance(transition, str) and transition.startswith(meltpass.PREFIX))
-        if transition not in ("none", "dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS) and not is_melt:
+        if transition not in ("none", "dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, inkflip.NAME) and not is_melt:
             errors.append(msg("validation.scene_transition_invalid", ctx=ctx, transition=transition))
             continue
+        is_ink = transition == inkflip.NAME
         overlap = (
-            float(scene.get("transition_duration", DEFAULT_TRANSITION_DURATION))
-            if transition in ("dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS) or is_melt
+            float(scene.get("transition_duration", inkflip.DEFAULT_DURATION if is_ink else DEFAULT_TRANSITION_DURATION))
+            if transition in ("dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS) or is_melt or is_ink
             else 0.0
         )
         melt_service = None
+        # ink_flip's keys are checked once here; its service is made per
+        # overlap below (the variant is drawn from the two clips)
+        if is_ink and inkflip.parse(scene, ("", ""), ctx, errors) is None:
+            continue
         if transition == "gl":
             # a gl-transitions shader (gltransitions.py)
             melt_service = gltransitions.parse(scene.get("gl"), scene.get("gl_params"), ctx, errors)
@@ -376,7 +381,7 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
         clip_kinds = [bin_by_id[cid].type or probe.guess_type(bin_by_id[cid].path) for cid in clip_ids]
 
         is_audio_scene = all(k == "audio" for k in clip_kinds)
-        if transition in ("wipe", "affine", "iris", "flip", *BURST_TRANSITIONS) and is_audio_scene:
+        if transition in ("wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, inkflip.NAME) and is_audio_scene:
             errors.append(msg("validation.scene_transition_needs_video", ctx=ctx, transition=transition))
             continue
         active_track_clips = track_clips_audio if is_audio_scene else track_clips
@@ -392,7 +397,10 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
             for i, (clip_id, kind) in enumerate(zip(clip_ids, clip_kinds)):
                 spec = bin_by_id[clip_id]
                 if kind == "image":
-                    lengths.append(preset["image"])
+                    # ink_flip takes long: a picture's pacing is the time it
+                    # holds whole, its transitions come on top
+                    around = (i > 0) + (i < n - 1) if is_ink else 0
+                    lengths.append(preset["image"] + around * overlap)
                     continue
                 try:
                     source_s = probe.probe_duration_seconds(str(spec.path))
@@ -409,6 +417,15 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
                 warped_s = source_s / abs(speed) if speed else source_s
                 lengths.append(min(warped_s, preset["video_cap"]))
             if probe_failed:
+                continue
+
+        if is_ink:
+            short = [(c, length) for i, (c, length) in enumerate(zip(clip_ids, lengths))
+                     if length < ((i > 0) + (i < n - 1)) * overlap - 1e-9]
+            for clip_id, length in short:
+                errors.append(msg("validation.scene_clip_shorter_than_overlaps", ctx=ctx, transition=transition,
+                                  clip=clip_id, length=f"{length:.3g}", overlap=f"{overlap:.3g}"))
+            if short:
                 continue
 
         start = cursor
@@ -463,6 +480,7 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
                 position=extras.get("position"),
                 size=extras.get("size"),
                 reveal_style=reveal_style,
+                whole_still=is_ink,
                 chroma_key=extras.get("chroma_key"),
                 chroma_key_distance=extras.get("chroma_key_distance", 0.35),
                 lut=extras.get("lut"),
@@ -490,6 +508,8 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
                         reverse=luma_reverse,
                     )
                 )
+            if is_ink and i > 0:
+                melt_service = inkflip.parse(scene, (clip_ids[i - 1], clip_id), ctx, [])
             if melt_service is not None and i > 0:
                 melt_transitions.append(
                     MeltTransitionSpec(
