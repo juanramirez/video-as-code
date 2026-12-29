@@ -244,3 +244,16 @@ def test_not_for_sound(plugin, tmp_path: Path, assets_dir: Path):
         load_and_resolve(_project(tmp_path, [assets_dir / "tone.mp3"] * 2))
     wanted = msg("validation.scene_transition_needs_video", ctx="scenes[0](s1)", transition="ink_flip")
     assert wanted in str(exc.value)
+
+
+def test_door_shows_its_back_on_one_side(plugin, tmp_path: Path, pictures):
+    two = np.zeros((240, 320, 3), np.uint8)
+    two[:, :160, 0], two[:, 160:, 2] = 255, 255  # red left, blue right
+    sided = tmp_path / "sided.png"
+    Image.fromarray(two).save(sided)
+    (frame,) = _frames(_rendered(tmp_path, [sided, pictures[1]], "variant: door\nink: 0"), _at(0.45))
+    red = (frame[..., 0] > 180) & (frame[..., 1] < 60) & (frame[..., 2] < 60)
+    blue = (frame[..., 2] > 180) & (frame[..., 0] < 60) & (frame[..., 1] < 60)
+    assert red.sum() > 500 and blue.sum() > 500
+    assert np.flatnonzero((red | blue).any(axis=0))[0] > 150  # all of it right of the middle
+    assert np.flatnonzero(blue.any(axis=0)).mean() < np.flatnonzero(red.any(axis=0)).mean()

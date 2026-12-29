@@ -65,13 +65,45 @@ Pose incoming_turn(float t, int layer) {
     return p;
 }
 
-Pose outgoing_pose(int v, float t, int layer) { return outgoing_turn(t, layer); }
-Pose incoming_pose(int v, float t, int layer) { return incoming_turn(t, layer); }
+// a door hinged on its right edge: the hinge drifts to the middle as the card
+// backs off, and the card swings past half a turn (showing its back, on the
+// right) until it's edge-on again
+Pose outgoing_door(float t, int layer) {
+    Pose p = flat_pose(mix(0.92, 0.4, ramp(-0.02, 0.2, t)));
+    float angle = keys4(t, vec2(0.0, 0.3), vec2(0.15, HALF_PI), vec2(0.48, PI), vec2(0.8, 3.0 * HALF_PI));
+    angle += spread(layer) * 0.42 * sin(PI * clamp(t / 0.8, 0.0, 1.0));
+    float half_width = ratio * p.scale;
+    vec3 along = vec3(cos(angle), 0.0, -sin(angle));
+    p.center = vec3(mix(1.15, 0.0, ramp(-0.03, 0.17, t)), 0.0, 0.0) - half_width * along;
+    p.yaw = angle;
+    p.shown = t < 0.81;
+    return p;
+}
+
+// the layers turn in around their own middle, the light one first
+Pose incoming_door(float t, int layer) {
+    float start = layer == 0 ? 0.5 : (layer == 1 ? 0.6 : 0.8);
+    Pose p = flat_pose(keys4(t, vec2(0.5, 0.45), vec2(0.8, 0.45), vec2(0.9, 0.55), vec2(1.0, 1.0)));
+    p.yaw = layer == 0 ? 0.0 : -HALF_PI * (1.0 - ramp(start, start + (layer == 1 ? 0.25 : 0.17), t));
+    p.center.y = 0.09 * (1.0 - ramp(0.88, 1.0, t));
+    p.shown = t >= start;
+    return p;
+}
+
+Pose outgoing_pose(int v, float t, int layer) {
+    if (v == 0) return outgoing_door(t, layer);
+    return outgoing_turn(t, layer);
+}
+
+Pose incoming_pose(int v, float t, int layer) {
+    if (v == 0) return incoming_door(t, layer);
+    return incoming_turn(t, layer);
+}
 
 // when each movement's outgoing card has lost every tone, and when its
 // incoming one begins to get them back
-float outgoing_end(int v) { return 0.62; }
-float incoming_start(int v) { return 0.48; }
+float outgoing_end(int v) { return v == 0 ? 0.88 : 0.62; }
+float incoming_start(int v) { return v == 0 ? 0.5 : 0.48; }
 // whether the incoming card gets its shadows back before its highlights
 bool shadows_first(int v) { return v == 1; }
 
@@ -179,7 +211,8 @@ vec4 transition(vec2 uv) {
 
     vec3 color = paper(s, t);
     float nearest = 1e9;
-    for (int layer = 0; layer < 3; layer++) {
+    // (with no ink there are no layers: one whole card each way)
+    for (int layer = ink > 0.0 ? 0 : 1; layer < (ink > 0.0 ? 3 : 2); layer++) {
         for (int side = 0; side < 2; side++) {
             Pose pose = side == 0 ? outgoing_pose(variant, t, layer) : incoming_pose(variant, t, layer);
             if (!pose.shown) continue;
