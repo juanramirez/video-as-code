@@ -442,6 +442,26 @@ def test_door_brings_the_next_sheet_round_the_same_edge(plugin, tmp_path: Path):
     assert far.sum() < 0.95 * near.sum() and np.flatnonzero(far)[0] < np.flatnonzero(near)[0]
 
 
+def test_door_brings_the_dark_tones_last(plugin, tmp_path: Path):
+    """As in the reference: the dark tones are not on the sheet that turns with
+    the box. They come late, on their own, turning into view in the middle of
+    the frame and growing until they fit."""
+    paths = []
+    for name, colour in (("tan", (200, 130, 90)), ("black", (0, 0, 0))):
+        paths.append(tmp_path / f"{name}.png")
+        Image.new("RGB", (320, 240), colour).save(paths[-1])
+    video = _rendered(tmp_path, paths, "variant: door")
+
+    def dark(progress: float):
+        (frame,) = _frames(video, _at(progress))
+        return np.flatnonzero((frame.max(axis=2) < 60).sum(axis=0) > 5)
+
+    assert len(dark(0.72)) == 0
+    early, late = dark(0.87), dark(0.95)
+    assert 30 < len(early) < 140 and abs((early[0] + early[-1]) / 2 - 160) < 20
+    assert len(late) > len(early) + 40
+
+
 def test_the_next_sheet_comes_from_the_front(plugin, tmp_path: Path):
     """As in the reference: the sheet that backed off is passed by the next one,
     huge at first - covering it all - and settling into the frame."""

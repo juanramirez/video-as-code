@@ -83,12 +83,28 @@ Pose outgoing_door(float t, int layer) {
     return p;
 }
 
+// the dark tones of door's next sheet come last and on their own: a card that
+// turns into view in the middle of the frame, its right side nearer, and grows
+// until it fits (sizes and angles as measured on the reference)
+Pose incoming_door_darks(float t) {
+    float size = t < 0.91 ? keys3(t, vec2(0.82, 0.39), vec2(0.87, 0.41), vec2(0.91, 0.43))
+               : t < 0.98 ? keys4(t, vec2(0.91, 0.43), vec2(0.94, 0.53), vec2(0.96, 0.62), vec2(0.98, 0.81))
+               : span(vec2(0.98, 0.81), vec2(1.0, 1.0), t);
+    float turned = t < 0.91 ? keys3(t, vec2(0.82, 1.43), vec2(0.87, 1.15), vec2(0.91, 0.9))
+                 : keys4(t, vec2(0.91, 0.9), vec2(0.94, 0.64), vec2(0.96, 0.48), vec2(1.0, 0.0));
+    Pose p = flat_pose(size);
+    p.yaw = -turned;
+    p.shown = t >= 0.8;
+    return p;
+}
+
 // the next sheet and the leaving card are two faces of one box: they share an
 // upright edge, which stays in the middle until the end drifts it right to
 // where the sheet lands. The darker tones turn round that edge, from behind
 // (their angles as measured on the reference: a little behind a rigid box);
 // the light one already waits flat
 Pose incoming_door(float t, int layer) {
+    if (layer == 2) return incoming_door_darks(t);
     float size = span(vec2(0.9, 0.52), vec2(0.95, 0.58), t);
     size = t > 0.95 ? span(vec2(0.95, 0.58), vec2(0.97, 0.65), t) : size;
     size = t > 0.97 ? span(vec2(0.97, 0.65), vec2(0.985, 0.76), t) : size;
