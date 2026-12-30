@@ -1662,6 +1662,8 @@ def _evened_gain(meter, project_target, placement, track_type, bin_clip, in_fram
 
 
 _FONT_FILES = (".ttf", ".otf", ".ttc")
+# every frame of the rise is drawn here: a duration in milliseconds, say, is a mistake
+_LONGEST_RISE = 60.0
 
 
 def _title_animation(item: dict, errors: list[str]) -> Optional[RiseSpec]:
@@ -1672,7 +1674,7 @@ def _title_animation(item: dict, errors: list[str]) -> Optional[RiseSpec]:
     if isinstance(spec, dict) and spec.get("type") == "rise" and not set(spec) - {"type", "duration", "order"}:
         duration = spec.get("duration", RiseSpec.duration)
         order = spec.get("order", RiseSpec.order)
-        if (isinstance(duration, (int, float)) and not isinstance(duration, bool) and duration > 0
+        if (isinstance(duration, (int, float)) and not isinstance(duration, bool) and 0 < duration <= _LONGEST_RISE
                 and order in risetitle.ORDERS):
             return RiseSpec(float(duration), order)
     errors.append(msg("validation.title_animation_invalid", id=item.get("id"), value=value,
@@ -1688,6 +1690,12 @@ def _draw_animated_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out
         import PIL  # noqa: F401
     except ImportError:
         errors.append(msg("validation.title_needs_pillow", id=clip.id))
+        return None
+    before = len(errors)
+    for field, value in (("color", clip.font_color), ("background", clip.background)):
+        if _rgba(value) is None:
+            errors.append(msg("validation.title_color_invalid", id=clip.id, field=field, value=value))
+    if len(errors) > before:
         return None
     stamp = ""
     if clip.font.lower().endswith(_FONT_FILES):

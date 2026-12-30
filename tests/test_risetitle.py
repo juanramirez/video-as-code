@@ -189,3 +189,16 @@ def test_as_long_as_it_is_placed_for(tmp_path: Path, font):
     path = _project(tmp_path, "animation: rise")
     path.write_text(path.read_text().replace("clip: card, start: 0, duration: 2", "clip: card, start: 0, in: 1, duration: 6"))
     assert _card(load_and_resolve(path)).duration_frames == 7 * 25
+
+
+@pytest.mark.parametrize("keys, expected", [
+    ("animation: rise, color: [255, 0, 0]", "color"),
+    ('animation: rise, color: "#ff0000"', "color"),
+    ("animation: rise, background: red", "background"),
+    ("animation: {type: rise, duration: .inf}", "animation"),
+    ("animation: {type: rise, duration: 500}", "animation"),
+])
+def test_rejected_without_crashing(tmp_path: Path, font, keys: str, expected: str):
+    with pytest.raises(ValidationErrors) as exc:
+        load_and_resolve(_project(tmp_path, keys))
+    assert expected in str(exc.value)
