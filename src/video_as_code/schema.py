@@ -11,6 +11,7 @@ Philosophy: accumulate every error found and report them all at once
 """
 from __future__ import annotations
 
+import hashlib
 import os
 
 import math
@@ -24,7 +25,7 @@ import yaml
 from . import autoprune
 from . import loudness as loudness_mod
 from . import derive as derive_mod
-from . import probe, sources_lock, titles
+from . import probe, risetitle, sources_lock, titles
 from . import upscale as upscale_mod
 from .errors import ValidationErrors
 from .i18n import msg
@@ -43,6 +44,7 @@ from .models import (
     BinClipSpec,
     ClipPlacementSpec,
     DeriveSpec,
+    RiseSpec,
     GuideSpec,
     ProjectDoc,
     ProjectSpec,
@@ -597,6 +599,11 @@ def _parse_bin_clip(
         style = _title_style(item, errors)
         if style is None:
             return None
+        animation = None
+        if item.get("animation") is not None:
+            animation = _title_animation(item, errors)
+            if animation is None:
+                return None
         return BinClipSpec(
             id=str(item["id"]),
             path=None,
@@ -607,6 +614,7 @@ def _parse_bin_clip(
             font_size=font_size,
             font_color=tuple(item.get("color", (255, 255, 255, 255))),
             background=tuple(item.get("background", (0, 0, 0, 0))),
+            animation=animation,
             **style,
         )
 
@@ -1653,6 +1661,70 @@ def _evened_gain(meter, project_target, placement, track_type, bin_clip, in_fram
     return loudness_mod.gain(measured, target) * (placement.gain if placement.gain is not None else 1.0)
 
 
+_FONT_FILES = (".ttf", ".otf", ".ttc")
+
+
+def _title_animation(item: dict, errors: list[str]) -> Optional[RiseSpec]:
+    """A title's `animation`: `rise`, or a map with `type: rise` - None if
+    it is wrong (and why, in errors)."""
+    value = item.get("animation")
+    spec = {"type": value} if isinstance(value, str) else value
+    if isinstance(spec, dict) and spec.get("type") == "rise" and not set(spec) - {"type", "duration", "order"}:
+        duration = spec.get("duration", RiseSpec.duration)
+        order = spec.get("order", RiseSpec.order)
+        if (isinstance(duration, (int, float)) and not isinstance(duration, bool) and duration > 0
+                and order in risetitle.ORDERS):
+            return RiseSpec(float(duration), order)
+    errors.append(msg("validation.title_animation_invalid", id=item.get("id"), value=value,
+                      orders=", ".join(risetitle.ORDERS)))
+    return None
+
+
+def _draw_animated_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out_dir: Path,
+                         errors: list[str]) -> Optional[tuple[Path, float]]:
+    """(video, seconds) of a title with `animation:`, drawing it unless the
+    one for this very text, style and timing is already there."""
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        errors.append(msg("validation.title_needs_pillow", id=clip.id))
+        return None
+    stamp = ""
+    if clip.font.lower().endswith(_FONT_FILES):
+        font_file = doc.source_path.parent / clip.font
+        if not font_file.is_file():
+            errors.append(msg("validation.title_font_not_found", id=clip.id, font=clip.font))
+            return None
+        if clip.font_weight != 400 or clip.italic:
+            errors.append(msg("validation.title_font_file_style", id=clip.id))
+            return None
+        found, index = str(font_file), 0
+        stamp = f"{font_file.stat().st_size}:{font_file.stat().st_mtime_ns}"
+    else:
+        try:
+            found, index = risetitle.find_font(clip.font, clip.font_weight, clip.italic)
+        except risetitle.FontError:
+            errors.append(msg("validation.title_font_not_found", id=clip.id, font=clip.font))
+            return None
+    style = risetitle.Style(
+        text=clip.text, font_file=found, font_index=index, font_size=clip.font_size,
+        width=doc.project.width, height=doc.project.height, color=clip.font_color,
+        background=clip.background, outline=round(clip.outline), outline_color=clip.outline_color,
+        shadow=clip.shadow,
+    )
+    seconds = max(doc.project.default_image_duration, clip.animation.duration)
+    frames = fps.seconds_to_frames(seconds)
+    key = hashlib.sha256(repr((style, stamp, fps.num, fps.den, frames, clip.animation)).encode()).hexdigest()[:12]
+    out = out_dir / f"{clip.id}-{key}.mov"
+    if not out.exists():
+        try:
+            risetitle.write(style, out, fps.num, fps.den, frames, clip.animation.duration, clip.animation.order)
+        except OSError as exc:
+            errors.append(msg("validation.title_animation_failed", id=clip.id, error=exc))
+            return None
+    return out, seconds
+
+
 def validate_and_resolve(doc: ProjectDoc) -> ResolvedProject:
     errors: list[str] = []
     fps = resolve_fps(doc.project.fps)
@@ -1695,7 +1767,14 @@ def validate_and_resolve(doc: ProjectDoc) -> ResolvedProject:
     resolved_bin: dict[str, ResolvedBinClip] = {}
     for numeric_id, (clip_id, clip) in enumerate(bin_by_id.items(), start=1):
         kind = clip.type or probe.guess_type(clip.path)
-        if kind == "title":
+        if kind == "title" and clip.animation is not None:
+            # (a video of the letters coming up: from here on, like any other)
+            drawn = _draw_animated_title(clip, doc, fps, titles_dir, errors)
+            if drawn is None:
+                continue
+            clip.path, duration_seconds = drawn
+            kind = "video"
+        elif kind == "title":
             # Generated content, not a pre-existing asset: no duration to
             # probe (same "however long you like" flexibility as an
             # image - eof=pause holds the last frame either way).

@@ -86,6 +86,13 @@ class ProjectSpec:
 
 
 @dataclass(frozen=True)
+class RiseSpec:
+    """A title's `animation: rise` (see risetitle.py)."""
+    duration: float = 0.5  # seconds until the last letter is in place
+    order: str = "edges"
+
+
+@dataclass(frozen=True)
 class DeriveSpec:
     """A bin clip's `derive:`: its file is GENERATED with ffmpeg from
     another file (trimmed, reversed, re-timed, cropped, scaled, made
@@ -208,6 +215,7 @@ class BinClipSpec:
     outline: float = 0.0  # pixels around each letter, in outline_color
     outline_color: tuple[int, int, int, int] = (0, 0, 0, 255)
     shadow: Optional[tuple[tuple[int, int, int, int], int, int, int]] = None  # (color, blur, x, y)
+    animation: Optional[RiseSpec] = None
 
 
 @dataclass(frozen=True)

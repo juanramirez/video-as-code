@@ -84,3 +84,92 @@ def test_outline_shadow_background(font):
 def test_a_family_that_is_not_installed():
     with pytest.raises(risetitle.FontError):
         risetitle.find_font("No Such Family 123", 400, False)
+
+
+# --- in a project -------------------------------------------------------------
+
+from video_as_code import xmlgen  # noqa: E402
+from video_as_code.errors import ValidationErrors  # noqa: E402
+from video_as_code.schema import load_and_resolve  # noqa: E402
+
+from test_melt_validation import _assert_no_fatal_load_error, _mean_rgb, _run_melt  # noqa: E402
+
+
+def _project(tmp_path: Path, keys: str, under: str = "") -> Path:
+    path = tmp_path / "project.yaml"
+    tracks = ""
+    if under:
+        tracks = f"    - type: video\n      clips:\n        - {{clip: under, start: 0, duration: 2}}\n"
+    path.write_text(
+        f"""
+project: {{id: p1, title: T, fps: 25, width: 320, height: 240, default_image_duration: 2}}
+bin:
+  - {{id: card, type: title, text: "HELLO", font_size: 60, {keys}}}
+{under}
+timeline:
+  tracks:
+{tracks}    - type: video
+      clips:
+        - {{clip: card, start: 0, duration: 2}}
+""",
+        encoding="utf-8",
+    )
+    return path
+
+
+def _card(resolved):
+    (clip,) = [c for c in resolved.bin_clips if c.id == "card"]
+    return clip
+
+
+def test_an_animated_title_is_a_video(tmp_path: Path, font):
+    clip = _card(load_and_resolve(_project(tmp_path, "animation: rise")))
+    assert clip.kind == "video" and clip.duration_frames == 50
+    assert clip.path.parent == tmp_path / ".titles" and clip.path.suffix == ".mov"
+    made = clip.path.stat().st_mtime_ns
+    assert _card(load_and_resolve(_project(tmp_path, "animation: rise"))).path == clip.path
+    assert clip.path.stat().st_mtime_ns == made  # nothing changed: not drawn again
+    other = _card(load_and_resolve(_project(tmp_path, "animation: {type: rise, order: left}")))
+    assert other.path != clip.path and other.path.exists()
+
+
+@pytest.mark.parametrize("keys, expected", [
+    ("animation: fall", "animation"),
+    ("animation: {type: rise, order: up}", "animation"),
+    ("animation: {type: rise, duration: 0}", "animation"),
+    ("animation: {type: rise, speed: 2}", "animation"),
+    ("animation: {duration: 1}", "animation"),
+    ('animation: rise, font: "No Such Family 123"', "No Such Family 123"),
+    ("animation: rise, font: missing.ttf", "missing.ttf"),
+])
+def test_rejected(tmp_path: Path, keys: str, expected: str):
+    with pytest.raises(ValidationErrors) as exc:
+        load_and_resolve(_project(tmp_path, keys))
+    assert expected in str(exc.value)
+
+
+def test_a_font_file_next_to_the_project(tmp_path: Path, font):
+    (tmp_path / "mine.ttf").write_bytes(Path(font[0]).read_bytes())
+    assert _card(load_and_resolve(_project(tmp_path, "animation: rise, font: mine.ttf"))).path.exists()
+    with pytest.raises(ValidationErrors, match="font_weight"):
+        load_and_resolve(_project(tmp_path, "animation: rise, font: mine.ttf, font_weight: bold"))
+
+
+def test_without_pillow(tmp_path: Path, monkeypatch):
+    import sys
+
+    monkeypatch.setitem(sys.modules, "PIL", None)
+    with pytest.raises(ValidationErrors, match="Pillow"):
+        load_and_resolve(_project(tmp_path, "animation: rise"))
+
+
+def test_the_letters_come_up_over_the_clip_below(tmp_path: Path, assets_dir: Path, melt_with_qtblend, font):
+    under = f'  - {{id: under, path: "{assets_dir / "photo.png"}"}}'
+    resolved = load_and_resolve(_project(tmp_path, "animation: {type: rise, duration: 1}", under))
+    kdenlive = tmp_path / "p.kdenlive"
+    xmlgen.write(resolved, kdenlive)
+    out = tmp_path / "p.mp4"
+    _assert_no_fatal_load_error(_run_melt(melt_with_qtblend, [str(kdenlive), "-consumer", f"avformat:{out}"]))
+    start, end = _mean_rgb(out, timestamp=0.0), _mean_rgb(out, timestamp=1.6)
+    assert start[1] < 15 and start[0] > 230, f"the red photo alone at first: {start}"
+    assert end[1] > start[1] + 4, f"white letters over it at the end: {end}"

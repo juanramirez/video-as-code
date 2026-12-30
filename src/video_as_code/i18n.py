@@ -123,6 +123,11 @@ _EN: dict[str, str] = {
     "validation.title_outline_invalid": "bin[{id}]: outline={value!r} must be a width in pixels, 0 or more",
     "validation.title_color_invalid": "bin[{id}]: {field}={value!r} must be [r, g, b, a], each 0-255",
     "validation.title_shadow_invalid": "bin[{id}]: shadow={value!r} must be true, false or {{color: [r, g, b, a], blur: <px>, offset: [x, y]}}",
+    "validation.title_animation_invalid": "bin[{id}]: animation={value!r} must be rise or {{type: rise, duration: <seconds, over 0>, order: <{orders}>}}",
+    "validation.title_needs_pillow": "bin[{id}]: an animated title needs Pillow (pip install 'video-as-code[title]')",
+    "validation.title_font_not_found": "bin[{id}]: font {font!r} is not on this machine (a family name fc-match knows, or a .ttf/.otf file next to the project)",
+    "validation.title_font_file_style": "bin[{id}]: font_weight and italic choose a face of a family: with a font file, give the file of that face",
+    "validation.title_animation_failed": "bin[{id}]: could not write the animated title: {error}",
     "validation.colorspace_invalid": "project.colorspace must be greater than 0, got {colorspace}",
     "validation.pip_size_invalid": "{ctx}: position/size must have a positive width and height, got w={w:g} h={h:g}",
     "validation.pip_out_of_bounds": (
@@ -1032,6 +1037,11 @@ _ES: dict[str, str] = {
     "validation.title_outline_invalid": "bin[{id}]: outline={value!r} debe ser un grosor en píxeles, 0 o más",
     "validation.title_color_invalid": "bin[{id}]: {field}={value!r} debe ser [r, g, b, a], cada uno de 0 a 255",
     "validation.title_shadow_invalid": "bin[{id}]: shadow={value!r} debe ser true, false o {{color: [r, g, b, a], blur: <px>, offset: [x, y]}}",
+    "validation.title_animation_invalid": "bin[{id}]: animation={value!r} debe ser rise o {{type: rise, duration: <segundos, más de 0>, order: <{orders}>}}",
+    "validation.title_needs_pillow": "bin[{id}]: un rótulo animado necesita Pillow (pip install 'video-as-code[title]')",
+    "validation.title_font_not_found": "bin[{id}]: la fuente {font!r} no está en esta máquina (un nombre de familia que conozca fc-match, o un fichero .ttf/.otf junto al proyecto)",
+    "validation.title_font_file_style": "bin[{id}]: font_weight e italic eligen una variante de una familia: con un fichero de fuente, indica el fichero de esa variante",
+    "validation.title_animation_failed": "bin[{id}]: no se ha podido escribir el rótulo animado: {error}",
     "validation.colorspace_invalid": "project.colorspace debe ser mayor que 0, se recibió {colorspace}",
     "validation.pip_size_invalid": "{ctx}: position/size debe tener ancho y alto positivos, se recibió w={w:g} h={h:g}",
     "validation.pip_out_of_bounds": (
