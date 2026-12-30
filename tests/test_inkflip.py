@@ -423,6 +423,25 @@ def test_door_inks_the_next_sheet_until_the_end(plugin, tmp_path: Path, pictures
     assert bare(0.95, slice(35, 90)) > 0.15
 
 
+def test_door_brings_the_next_sheet_round_the_same_edge(plugin, tmp_path: Path):
+    """As in the reference: the two pictures are neighbouring faces of one box -
+    they meet on an edge in the middle of the frame, both receding from it, and
+    the next one comes round from behind."""
+    paths = []
+    for name, colour in (("red", (255, 0, 0)), ("blue", (0, 0, 255))):
+        paths.append(tmp_path / f"{name}.png")
+        Image.new("RGB", (320, 240), colour).save(paths[-1])
+    (frame,) = _frames(_rendered(tmp_path, paths, "variant: door\nink: 0"), _at(0.7))
+    red = (frame[..., 0] > 180) & (frame[..., 2] < 60)
+    blue = (frame[..., 2] > 180) & (frame[..., 0] < 60)
+    assert red.sum() > 500 and blue.sum() > 1000
+    red_columns, blue_columns = np.flatnonzero(red.any(axis=0)), np.flatnonzero(blue.any(axis=0))
+    edge = blue_columns[-1]
+    assert abs(red_columns[0] - edge) <= 4 and abs(edge - 160) < 10
+    far, near = blue[:, blue_columns[0] + 8], blue[:, edge - 8]
+    assert far.sum() < 0.95 * near.sum() and np.flatnonzero(far)[0] < np.flatnonzero(near)[0]
+
+
 def test_the_next_sheet_comes_from_the_front(plugin, tmp_path: Path):
     """As in the reference: the sheet that backed off is passed by the next one,
     huge at first - covering it all - and settling into the frame."""

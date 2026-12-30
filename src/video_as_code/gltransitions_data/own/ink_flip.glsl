@@ -83,25 +83,28 @@ Pose outgoing_door(float t, int layer) {
     return p;
 }
 
-// the layers turn in around their own middle, the light one first; the sheet
-// waits small, left of the middle, drifts in and fills the frame at the very end
+// the next sheet and the leaving card are two faces of one box: they share an
+// upright edge, which stays in the middle until the end drifts it right to
+// where the sheet lands. The darker tones turn round that edge, from behind
+// (their angles as measured on the reference: a little behind a rigid box);
+// the light one already waits flat
 Pose incoming_door(float t, int layer) {
-    float start = layer == 0 ? 0.5 : (layer == 1 ? 0.55 : 0.62);
     float size = span(vec2(0.9, 0.52), vec2(0.95, 0.58), t);
     size = t > 0.95 ? span(vec2(0.95, 0.58), vec2(0.97, 0.65), t) : size;
     size = t > 0.97 ? span(vec2(0.97, 0.65), vec2(0.985, 0.76), t) : size;
     size = t > 0.985 ? span(vec2(0.985, 0.76), vec2(1.0, 1.0), t) : size;
-    Pose p = flat_pose(size);
     float x = span(vec2(0.65, -0.14), vec2(0.8, -0.43), t); // (in half widths)
     x = t > 0.85 ? span(vec2(0.85, -0.41), vec2(0.9, -0.34), t) : x;
     x = t > 0.9 ? span(vec2(0.9, -0.34), vec2(0.95, -0.24), t) : x;
     x = t > 0.95 ? span(vec2(0.95, -0.24), vec2(0.985, -0.12), t) : x;
     x = t > 0.985 ? span(vec2(0.985, -0.12), vec2(1.0, 0.0), t) : x;
-    float y = span(vec2(0.65, 0.22), vec2(0.9, 0.04), t);
-    y = t > 0.9 ? span(vec2(0.9, 0.04), vec2(1.0, 0.0), t) : y;
-    p.center = vec3(x * ratio, y, 0.0);
-    p.yaw = layer == 0 ? 0.0 : -HALF_PI * (1.0 - ramp(start, start + 0.2, t));
-    p.shown = t >= start;
+    float edge = mix(0.0, x + size, ramp(0.74, 0.82, t));
+    size = mix(0.4, size, ramp(0.7, 0.8, t)); // (as tall as the leaving card)
+    Pose p = flat_pose(size);
+    p.yaw = layer == 0 ? 0.0 : -keys4(t, vec2(0.6, 1.5), vec2(0.67, 1.2), vec2(0.72, 0.55), vec2(0.77, 0.0));
+    vec3 along = vec3(cos(p.yaw), 0.0, -sin(p.yaw));
+    p.center = vec3(edge * ratio, 0.0, 0.0) - ratio * size * along;
+    p.shown = t >= (layer == 0 ? 0.5 : 0.6);
     return p;
 }
 
@@ -277,7 +280,9 @@ bool incoming_ink(vec2 uv, float t, out vec3 color) {
         for (int i = 0; i < 9; i++)
             around += luma_of(getToColor(uv + vec2(i % 3 - 1, i / 3 - 1) * vec2(0.012 / ratio, 0.012)).rgb) / 9.0;
         missing = fract(around * 3.0) > 1.0 - door_lacks(tone_of(around), t) * ink;
-        color = mix(color, background, 0.55 * (1.0 - ramp(0.6, 0.9, t)) * ink);
+        // (only the light tone is washed out: the others already show how the box turns)
+        float wash = tone_of(around) == 0 ? 0.55 : 0.25;
+        color = mix(color, background, wash * (1.0 - ramp(0.6, 0.9, t)) * ink);
         return !missing;
     } else if (shadows_first(variant)) {
         // from the darkest up, the highlights last
