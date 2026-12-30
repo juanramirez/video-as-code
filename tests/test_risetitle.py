@@ -202,3 +202,14 @@ def test_rejected_without_crashing(tmp_path: Path, font, keys: str, expected: st
     with pytest.raises(ValidationErrors) as exc:
         load_and_resolve(_project(tmp_path, keys))
     assert expected in str(exc.value)
+
+
+def test_an_updated_installed_font_is_drawn_again(tmp_path: Path, font, monkeypatch):
+    import os
+
+    copy = tmp_path / "installed.ttf"
+    copy.write_bytes(Path(font[0]).read_bytes())
+    monkeypatch.setattr(risetitle, "find_font", lambda *a: (str(copy), font[1]))
+    first = _card(load_and_resolve(_project(tmp_path, "animation: rise"))).path
+    os.utime(copy, ns=(1, 1))
+    assert _card(load_and_resolve(_project(tmp_path, "animation: rise"))).path != first

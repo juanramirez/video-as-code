@@ -1697,7 +1697,6 @@ def _draw_animated_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out
             errors.append(msg("validation.title_color_invalid", id=clip.id, field=field, value=value))
     if len(errors) > before:
         return None
-    stamp = ""
     if clip.font.lower().endswith(_FONT_FILES):
         font_file = doc.source_path.parent / clip.font
         if not font_file.is_file():
@@ -1707,13 +1706,14 @@ def _draw_animated_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out
             errors.append(msg("validation.title_font_file_style", id=clip.id))
             return None
         found, index = str(font_file), 0
-        stamp = f"{font_file.stat().st_size}:{font_file.stat().st_mtime_ns}"
     else:
         try:
             found, index = risetitle.find_font(clip.font, clip.font_weight, clip.italic)
         except risetitle.FontError:
             errors.append(msg("validation.title_font_not_found", id=clip.id, font=clip.font))
             return None
+    # (an installed font may be updated in place too)
+    stamp = f"{Path(found).stat().st_size}:{Path(found).stat().st_mtime_ns}"
     style = risetitle.Style(
         text=clip.text, font_file=found, font_index=index, font_size=clip.font_size,
         width=doc.project.width, height=doc.project.height, color=clip.font_color,
