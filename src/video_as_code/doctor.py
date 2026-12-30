@@ -152,6 +152,8 @@ def _optional() -> list[Check]:
         Check(msg("doctor.scope"), splitrender._scope_available(), "" if splitrender._scope_available()
               else msg("doctor.not_found"), msg("doctor.fix_scope")),
         Check(msg("doctor.kdenlive"), kdenlive is not None, kdenlive or msg("doctor.not_found"), msg("doctor.fix_kdenlive")),
+        Check(msg("doctor.title"), importlib.util.find_spec("PIL") is not None,
+              "" if importlib.util.find_spec("PIL") else msg("doctor.not_found"), msg("doctor.fix_title")),
         Check(msg("doctor.reconstruct"), reconstruct, "" if reconstruct else msg("doctor.not_found"),
               msg("doctor.fix_reconstruct")),
     ]

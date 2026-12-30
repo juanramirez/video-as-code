@@ -161,10 +161,33 @@ says so.
 | `outline` | `0` | An outline around each letter, this many pixels wide. |
 | `outline_color` | `[0, 0, 0, 255]` | Its colour. |
 | `shadow` | `false` | A drop shadow: `true` (soft, dark, 3 px down and right), or `{color: [r, g, b, a], blur: 6, offset: [3, 3]}`. |
+| `animation` | - | `rise`: the letters come up from below, one after another, and stand into place. Or `{type: rise, duration: 0.5, order: edges}` (below). |
 
 `font` takes any font installed on the machine that renders (`fc-list`
 lists them, e.g. `"DejaVu Serif"`, `"Ubuntu"`); one it doesn't have is
 replaced by a default one without warning.
+
+#### Letters that rise into place (`animation: rise`)
+
+```yaml
+- {id: greeting, type: title, text: "Happy birthday!", font: "Impact", font_size: 90, animation: rise}
+- {id: card, type: title, text: "Day one", font: fonts/Some.ttf, animation: {type: rise, duration: 2.0, order: left}}
+```
+
+`duration` is the seconds until the last letter is in place (`0.5`; a
+longer one slows every letter and the wait between them alike). `order` is
+`edges` (both ends towards the middle, the default), `left`, `right` or
+`random` (the same every time for the same text). It starts where the clip
+starts, and the text stays still afterwards.
+
+The tool draws it itself, into a video with alpha in `.titles/`, made
+again when the text, style or timing changes: in the timeline, and in
+kdenlive, it is a video clip. It needs Pillow (`pip install
+'video-as-code[title]'`). `font` may then also be a `.ttf`/`.otf` file next
+to the project (without `font_weight`/`italic`: give the file of that
+face), and a family that isn't installed is an error. Finding a family by
+name needs `fc-match` (fontconfig). Drawn by Pillow, the text may differ by
+a few pixels from the same still title, which Qt draws.
 
 ## `timeline.tracks:`
 

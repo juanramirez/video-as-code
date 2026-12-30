@@ -22,7 +22,7 @@ pip install -e ".[dev]"
 (`numpy`, `Pillow`) on top of that:
 
 ```bash
-pip install -e ".[dev,reconstruct]"
+pip install -e ".[dev,reconstruct]"   # ".[title]": titles with animation: rise (Pillow)
 ```
 
 `video-as-code docs` needs the optional `docs` extra (Python-Markdown):
@@ -1057,7 +1057,8 @@ Verified by the test suite (`pytest`):
   dust, scratches, grain), heart/bowtie procedural wipe shapes,
   OpenShot's 412 transitions as wipe shapes (`lumas.py`),
   lift/gamma/gain color grading, video stabilization (`deshake`),
-  title clips (`titles.py`, multi-line text), guides/markers, bin
+  title clips (`titles.py`, multi-line text; `animation: rise`, letters that
+  come up from below, `risetitle.py`), guides/markers, bin
   folders, track name/hidden/locked/audio-muted state, project notes,
   default `qtblend` filter). Deterministic output
   (IDs derived via `ids.py`, no hashes/thumbnails, which kdenlive

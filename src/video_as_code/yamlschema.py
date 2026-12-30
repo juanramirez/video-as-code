@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import glfilters, gltransitions, inkflip, lumas
+from . import glfilters, gltransitions, inkflip, lumas, risetitle
 from .derive import FIT_BACKGROUNDS
 from .meltpass import PREFIX as MELT_PREFIX
 from .models import AFFINE_STYLES, LUT_INTERPS, VALID_CLIP_TYPES, VALID_TRACK_TYPES
@@ -340,6 +340,9 @@ def build(reference: str) -> dict:
         "font_size": _number(1, integer=True),
         "color": RGBA,
         "background": RGBA,
+        "animation": {"anyOf": [_enum(("rise",)), {"type": "object", "properties": {
+            "type": _enum(("rise",)), "duration": {"type": "number", "exclusiveMinimum": 0},
+            "order": _enum(risetitle.ORDERS)}, "required": ["type"], "additionalProperties": False}]},
         "font_weight": {"anyOf": [_number(100, 900, integer=True), _enum(FONT_WEIGHTS)]},
         "italic": BOOL,
         "outline": _number(0),

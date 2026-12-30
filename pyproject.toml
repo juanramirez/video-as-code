@@ -27,6 +27,9 @@ reconstruct = [
 upscale = [
     "Pillow>=9.0",
 ]
+title = [
+    "Pillow>=9.0",
+]
 docs = [
     "markdown>=3.0",
 ]

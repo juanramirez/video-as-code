@@ -1378,6 +1378,43 @@
      "description": "Background colour (transparent by default).\n\nDefault: `[0, 0, 0, 0]`",
      "markdownDescription": "Background colour (transparent by default).\n\nDefault: `[0, 0, 0, 0]`"
     },
+    "animation": {
+     "anyOf": [
+      {
+       "enum": [
+        "rise"
+       ]
+      },
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "enum": [
+          "rise"
+         ]
+        },
+        "duration": {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "order": {
+         "enum": [
+          "edges",
+          "left",
+          "right",
+          "random"
+         ]
+        }
+       },
+       "required": [
+        "type"
+       ],
+       "additionalProperties": false
+      }
+     ],
+     "description": "`rise`: the letters come up from below, one after another, and stand into place. Or `{type: rise, duration: 0.5, order: edges}` (below).",
+     "markdownDescription": "`rise`: the letters come up from below, one after another, and stand into place. Or `{type: rise, duration: 0.5, order: edges}` (below)."
+    },
     "font_weight": {
      "anyOf": [
       {

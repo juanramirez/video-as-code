@@ -208,6 +208,7 @@ CATALOG: tuple[Entry, ...] = (
     _derive("rotate", "rotate: 90", source="a"),
     _derive("mirror", "mirror: true", source="a"),
     _title("title card", 'text: "Hello"\nfont: "DejaVu Serif"\nfont_size: 44\nfont_weight: bold\nshadow: true'),
+    _title("title card, rising letters", 'text: "Happy birthday!"\nfont: "DejaVu Serif"\nfont_size: 36\nanimation: {type: rise, duration: 1.0}'),
     Entry("title", "Lottie animation", 'bin:\n  - {id: ball, path: ball.json}   # .json or .tgs', _HEADER + """bin:
   - {id: a, path: "{a}"}
   - {id: ball, path: "{ball}"}
