@@ -183,3 +183,9 @@ def test_a_preview_keeps_the_transparency(tmp_path: Path, font):
 
     resolved = load_and_resolve(_project(tmp_path, "animation: rise"))
     assert not proxies._proxyable(_card(resolved))
+
+
+def test_as_long_as_it_is_placed_for(tmp_path: Path, font):
+    path = _project(tmp_path, "animation: rise")
+    path.write_text(path.read_text().replace("clip: card, start: 0, duration: 2", "clip: card, start: 0, in: 1, duration: 6"))
+    assert _card(load_and_resolve(path)).duration_frames == 7 * 25

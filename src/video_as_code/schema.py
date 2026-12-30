@@ -1712,7 +1712,10 @@ def _draw_animated_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out
         background=clip.background, outline=round(clip.outline), outline_color=clip.outline_color,
         shadow=clip.shadow,
     )
-    seconds = max(doc.project.default_image_duration, clip.animation.duration)
+    # as long as the longest use of it needs: the letters stay put after `duration`
+    seconds = max([doc.project.default_image_duration, clip.animation.duration] + [
+        p.out if p.out is not None else p.in_ + (p.duration or 0)
+        for track in doc.tracks for p in track.clips if p.clip == clip.id])
     frames = fps.seconds_to_frames(seconds)
     key = hashlib.sha256(repr((style, stamp, fps.num, fps.den, frames, clip.animation)).encode()).hexdigest()[:12]
     out = out_dir / f"{clip.id}-{key}.mov"
