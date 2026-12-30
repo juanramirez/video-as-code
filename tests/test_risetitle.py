@@ -213,3 +213,7 @@ def test_an_updated_installed_font_is_drawn_again(tmp_path: Path, font, monkeypa
     first = _card(load_and_resolve(_project(tmp_path, "animation: rise"))).path
     os.utime(copy, ns=(1, 1))
     assert _card(load_and_resolve(_project(tmp_path, "animation: rise"))).path != first
+
+
+def test_right_to_left_lines_move_whole(font):
+    assert len(risetitle.layout(_style(font, "\u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd\nab")).letters) == 3

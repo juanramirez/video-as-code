@@ -120,7 +120,9 @@ def layout(style: Style) -> Layout:
         draw(fill, origin, line, 0)
         draw(stroke, origin, line, style.outline)
         before_fill, before_stroke, prefix = Image.new("L", canvas, 0), Image.new("L", canvas, 0), ""
-        for unit in _units(line):
+        # Right to left, one more letter moves the ones before it: the line rises whole
+        right_to_left = any(unicodedata.bidirectional(c) in ("R", "AL") for c in line)
+        for unit in [line] if right_to_left else _units(line):
             prefix += unit
             with_fill = draw(Image.new("L", canvas, 0), origin, prefix, 0)
             with_stroke = draw(Image.new("L", canvas, 0), origin, prefix, style.outline)

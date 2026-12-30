@@ -177,7 +177,8 @@ replaced by a default one without warning.
 `duration` is the seconds until the last letter is in place (`0.5`; a
 longer one slows every letter and the wait between them alike). `order` is
 `edges` (both ends towards the middle, the default), `left`, `right` or
-`random` (the same every time for the same text). It starts where the clip
+`random` (the same every time for the same text). A right-to-left line
+(Arabic, Hebrew) rises whole, as one letter. It starts where the clip
 starts, and the text stays still afterwards.
 
 The tool draws it itself, into a video with alpha in `.titles/`, made
