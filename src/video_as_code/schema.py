@@ -1832,6 +1832,7 @@ def validate_and_resolve(doc: ProjectDoc) -> ResolvedProject:
             sequence=clip.sequence,
             openshot_input=openshot_input,
             openshot_effects=clip.derive.openshot if openshot_input is not None else (),
+            alpha=clip.type == "title" and clip.animation is not None,
         )
 
     if errors:

@@ -593,6 +593,9 @@ class ResolvedBinClip:
     # them itself rather than use the generated file
     openshot_input: Optional[Path] = None
     openshot_effects: tuple[str, ...] = ()
+    # a video with transparency of the tool's own (an animated title): never
+    # swapped for a light copy, which would lose it
+    alpha: bool = False
 
 
 @dataclass

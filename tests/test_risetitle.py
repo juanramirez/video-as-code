@@ -173,3 +173,13 @@ def test_the_letters_come_up_over_the_clip_below(tmp_path: Path, assets_dir: Pat
     start, end = _mean_rgb(out, timestamp=0.0), _mean_rgb(out, timestamp=1.6)
     assert start[1] < 15 and start[0] > 230, f"the red photo alone at first: {start}"
     assert end[1] > start[1] + 4, f"white letters over it at the end: {end}"
+
+
+# --- from the branch's review -------------------------------------------------
+
+
+def test_a_preview_keeps_the_transparency(tmp_path: Path, font):
+    from video_as_code import proxies
+
+    resolved = load_and_resolve(_project(tmp_path, "animation: rise"))
+    assert not proxies._proxyable(_card(resolved))

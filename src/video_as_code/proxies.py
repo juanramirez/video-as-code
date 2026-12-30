@@ -71,7 +71,7 @@ def parse_size(text: str) -> tuple[int, int]:
 
 
 def _proxyable(clip: ResolvedBinClip) -> bool:
-    return clip.kind == "video" and clip.path.suffix.lower() != ".gif"
+    return clip.kind == "video" and not clip.alpha and clip.path.suffix.lower() != ".gif"
 
 
 def _ramp_source_seconds(ramp: list[tuple[int, float]], out_frames: int, fps: float) -> float:
