@@ -45,6 +45,9 @@ float spread(int layer) { return ink * float(layer - 1); }
 
 // ---- the movements ---------------------------------------------------------
 
+// from a to b, between the keys' x
+float span(vec2 a, vec2 b, float t) { return mix(a.y, b.y, clamp((t - a.x) / (b.x - a.x), 0.0, 1.0)); }
+
 Pose flat_pose(float scale) { return Pose(vec3(0.0), 0.0, 0.0, 0.0, scale, true); }
 
 Pose outgoing_turn(float t, int layer) {
@@ -80,12 +83,24 @@ Pose outgoing_door(float t, int layer) {
     return p;
 }
 
-// the layers turn in around their own middle, the light one first
+// the layers turn in around their own middle, the light one first; the sheet
+// waits small, left of the middle, drifts in and fills the frame at the very end
 Pose incoming_door(float t, int layer) {
-    float start = layer == 0 ? 0.5 : (layer == 1 ? 0.6 : 0.8);
-    Pose p = flat_pose(keys4(t, vec2(0.5, 0.45), vec2(0.8, 0.45), vec2(0.9, 0.55), vec2(1.0, 1.0)));
-    p.yaw = layer == 0 ? 0.0 : -HALF_PI * (1.0 - ramp(start, start + (layer == 1 ? 0.25 : 0.17), t));
-    p.center.y = 0.09 * (1.0 - ramp(0.88, 1.0, t));
+    float start = layer == 0 ? 0.5 : (layer == 1 ? 0.55 : 0.62);
+    float size = span(vec2(0.9, 0.52), vec2(0.95, 0.58), t);
+    size = t > 0.95 ? span(vec2(0.95, 0.58), vec2(0.97, 0.65), t) : size;
+    size = t > 0.97 ? span(vec2(0.97, 0.65), vec2(0.985, 0.76), t) : size;
+    size = t > 0.985 ? span(vec2(0.985, 0.76), vec2(1.0, 1.0), t) : size;
+    Pose p = flat_pose(size);
+    float x = span(vec2(0.65, -0.14), vec2(0.8, -0.43), t); // (in half widths)
+    x = t > 0.85 ? span(vec2(0.85, -0.41), vec2(0.9, -0.34), t) : x;
+    x = t > 0.9 ? span(vec2(0.9, -0.34), vec2(0.95, -0.24), t) : x;
+    x = t > 0.95 ? span(vec2(0.95, -0.24), vec2(0.985, -0.12), t) : x;
+    x = t > 0.985 ? span(vec2(0.985, -0.12), vec2(1.0, 0.0), t) : x;
+    float y = span(vec2(0.65, 0.22), vec2(0.9, 0.04), t);
+    y = t > 0.9 ? span(vec2(0.9, 0.04), vec2(1.0, 0.0), t) : y;
+    p.center = vec3(x * ratio, y, 0.0);
+    p.yaw = layer == 0 ? 0.0 : -HALF_PI * (1.0 - ramp(start, start + 0.2, t));
     p.shown = t >= start;
     return p;
 }

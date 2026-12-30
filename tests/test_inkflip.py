@@ -391,3 +391,18 @@ def test_lengths_that_fall_between_frames_do_not_collide(plugin, tmp_path: Path,
     path = tmp_path / "p.yaml"
     path.write_text(f"project: {{id: p, title: T, fps: {fps}, width: 320, height: 240}}\nscenes:\n{scene * 6}", encoding="utf-8")
     xmlgen.write(load_and_resolve(path), tmp_path / "p.kdenlive")
+
+
+
+def test_door_lands_at_the_last_moment(plugin, tmp_path: Path, pictures):
+    """As in the reference: the next sheet waits small, left of the middle,
+    and only fills the frame in the last few frames."""
+    video = _rendered(tmp_path, pictures[:2], "variant: door\nink: 0")
+    for progress, tall, middle in ((0.8, 0.52, -0.43), (0.9, 0.52, -0.34), (0.95, 0.58, -0.24)):
+        # (the frame at or just before it: the landing moves fast)
+        (frame,) = _frames(video, 75 + int(progress * 49))
+        sheet = np.abs(frame - PAPER).max(axis=2) > 20
+        rows, columns = np.flatnonzero(sheet.sum(axis=1) > 3), np.flatnonzero(sheet.sum(axis=0) > 3)
+        # (the height as a share of the frame's; the middle, -1 to 1 across it)
+        assert abs((rows[-1] - rows[0]) / 240 - tall) < 0.08, progress
+        assert abs((columns[0] + columns[-1]) / 320 - 1 - middle) < 0.1, progress
