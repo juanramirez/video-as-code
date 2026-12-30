@@ -393,7 +393,6 @@ def test_lengths_that_fall_between_frames_do_not_collide(plugin, tmp_path: Path,
     xmlgen.write(load_and_resolve(path), tmp_path / "p.kdenlive")
 
 
-
 def test_door_lands_at_the_last_moment(plugin, tmp_path: Path, pictures):
     """As in the reference: the next sheet waits small, left of the middle,
     and only fills the frame in the last few frames."""
@@ -406,7 +405,6 @@ def test_door_lands_at_the_last_moment(plugin, tmp_path: Path, pictures):
         # (the height as a share of the frame's; the middle, -1 to 1 across it)
         assert abs((rows[-1] - rows[0]) / 240 - tall) < 0.08, progress
         assert abs((columns[0] + columns[-1]) / 320 - 1 - middle) < 0.1, progress
-
 
 
 def test_door_inks_the_next_sheet_until_the_end(plugin, tmp_path: Path, pictures):
@@ -423,3 +421,22 @@ def test_door_inks_the_next_sheet_until_the_end(plugin, tmp_path: Path, pictures
     # the picture's left is its dark side
     assert bare(0.9, slice(35, 90)) > bare(0.9, slice(120, 175)) + 0.08
     assert bare(0.95, slice(35, 90)) > 0.15
+
+
+def test_the_next_sheet_comes_from_the_front(plugin, tmp_path: Path):
+    """As in the reference: the sheet that backed off is passed by the next one,
+    huge at first - covering it all - and settling into the frame."""
+    paths = []
+    for name, colour in (("red", (255, 0, 0)), ("blue", (0, 0, 255))):
+        paths.append(tmp_path / f"{name}.png")
+        Image.new("RGB", (320, 240), colour).save(paths[-1])
+    video = _rendered(tmp_path, paths, "variant: approach\nink: 0")
+
+    def blue(progress: float) -> float:
+        (frame,) = _frames(video, 75 + round(progress * 49))
+        return float(((frame[..., 2] > 180) & (frame[..., 0] < 60)).mean())
+
+    for progress in (0.6, 0.7, 0.8):
+        assert blue(progress) > 0.9, progress
+    # it isn't there before the middle of the transition
+    assert blue(0.47) < 0.02

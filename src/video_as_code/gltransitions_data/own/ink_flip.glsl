@@ -105,6 +105,56 @@ Pose incoming_door(float t, int layer) {
     return p;
 }
 
+// approach: it backs off down the middle, slowly at first
+Pose outgoing_approach(float t, int layer) {
+    float size = t < 0.18 ? span(vec2(0.0, 1.0), vec2(0.18, 0.96), t)
+               : t < 0.34 ? span(vec2(0.18, 0.96), vec2(0.34, 0.80), t)
+               : t < 0.50 ? span(vec2(0.34, 0.80), vec2(0.50, 0.53), t)
+               : t < 0.66 ? span(vec2(0.50, 0.53), vec2(0.66, 0.30), t)
+               : span(vec2(0.66, 0.30), vec2(0.82, 0.18), t);
+    Pose p = flat_pose(size);
+    p.yaw = spread(layer) * 0.12 * sin(PI * clamp(t / 0.8, 0.0, 1.0));
+    p.shown = t < 0.82;
+    return p;
+}
+
+// dive: a tilted plane crosses in from the upper left, over it, and levels out
+Pose incoming_dive(float t, int layer) {
+    float here = ramp(0.4, 0.78, t);
+    float away = 1.0 - here;
+    Pose p = flat_pose(1.0);
+    p.center = vec3(-2.0, 1.3, 0.7) * away * away;
+    p.yaw = 0.85 * away + spread(layer) * 0.3 * away;
+    p.pitch = 0.35 * away;
+    p.roll = -0.42 * away;
+    p.shown = t >= 0.42;
+    return p;
+}
+
+// approach: the next one comes from just in front of the camera, a little
+// turned and raised, and settles into the frame (as measured on the reference)
+float along(float t, float a, float b, float c, float d, float e, float f) {
+    if (t < 0.54) return span(vec2(0.46, a), vec2(0.54, b), t);
+    if (t < 0.58) return span(vec2(0.54, b), vec2(0.58, c), t);
+    if (t < 0.66) return span(vec2(0.58, c), vec2(0.66, d), t);
+    if (t < 0.74) return span(vec2(0.66, d), vec2(0.74, e), t);
+    if (t < 0.86) return span(vec2(0.74, e), vec2(0.86, f), t);
+    return f * (1.0 - clamp((t - 0.86) / 0.12, 0.0, 1.0));
+}
+
+Pose incoming_front(float t, int layer) {
+    Pose p = flat_pose(1.0);
+    // (it comes into view a touch later than the path measured further on says)
+    float u = t - 0.045 * (1.0 - ramp(0.52, 0.58, t));
+    p.center = vec3(0.0, along(u, 0.12, 0.18, 0.22, 0.18, 0.07, 0.02), along(u, 3.0, 2.17, 1.7, 0.97, 0.37, 0.12));
+    p.yaw = along(u, -0.64, -0.51, -0.43, -0.28, -0.15, -0.02);
+    p.yaw += spread(layer) * 0.12 * (1.0 - ramp(0.55, 0.82, t));
+    p.pitch = along(u, 0.6, 0.38, 0.2, 0.0, -0.2, -0.19);
+    p.roll = along(u, -0.12, -0.08, -0.02, 0.03, 0.03, 0.0);
+    p.shown = u >= 0.46;
+    return p;
+}
+
 // pass: the card backs off to half its size, then tips over and leaves past
 // the upper left corner, coming at the camera
 Pose outgoing_pass(float t, int layer) {
@@ -141,33 +191,11 @@ Pose outgoing_recede(float t, int layer, float to) {
     return p;
 }
 
-// dive: a tilted plane crosses in from the upper left, over it, and levels out
-Pose incoming_dive(float t, int layer) {
-    float here = ramp(0.4, 0.78, t);
-    float away = 1.0 - here;
-    Pose p = flat_pose(1.0);
-    p.center = vec3(-2.0, 1.3, 0.7) * away * away;
-    p.yaw = 0.85 * away + spread(layer) * 0.3 * away;
-    p.pitch = 0.35 * away;
-    p.roll = -0.42 * away;
-    p.shown = t >= 0.42;
-    return p;
-}
-
-// approach: it comes from behind the camera, huge and face on
-Pose incoming_approach(float t, int layer) {
-    float away = 1.0 - ramp(0.5, 0.76, t);
-    Pose p = flat_pose(1.0 + away * away * 1.1);
-    p.scale *= 1.0 + spread(layer) * 0.12 * away;
-    p.shown = t >= 0.52;
-    return p;
-}
-
 Pose outgoing_pose(int v, float t, int layer) {
     if (v == 0) return outgoing_door(t, layer);
     if (v == 2) return outgoing_pass(t, layer);
     if (v == 3) return outgoing_recede(t, layer, 0.5);
-    if (v == 4) return outgoing_recede(t, layer, 0.54);
+    if (v == 4) return outgoing_approach(t, layer);
     return outgoing_turn(t, layer);
 }
 
@@ -175,7 +203,7 @@ Pose incoming_pose(int v, float t, int layer) {
     if (v == 0) return incoming_door(t, layer);
     if (v == 2) return incoming_pass(t, layer);
     if (v == 3) return incoming_dive(t, layer);
-    if (v == 4) return incoming_approach(t, layer);
+    if (v == 4) return incoming_front(t, layer);
     return incoming_turn(t, layer);
 }
 
