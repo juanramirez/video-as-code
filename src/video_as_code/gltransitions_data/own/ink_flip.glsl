@@ -218,6 +218,20 @@ bool outgoing_ink(vec2 uv, float t, out vec3 color) {
     return true;
 }
 
+// the share of each tone door's next sheet still lacks, as measured on the
+// reference: the darkest arrives last, and only all of it at the very end
+float door_lacks(int tone, float t) {
+    float a = tone == 0 ? 0.82 : (tone == 1 ? 0.74 : 0.8);
+    float b = tone == 0 ? 0.57 : (tone == 1 ? 0.64 : 0.81);
+    float c = tone == 0 ? 0.17 : (tone == 1 ? 0.26 : 0.42);
+    float d = tone == 0 ? 0.06 : (tone == 1 ? 0.07 : 0.32);
+    if (t < 0.7) return a;
+    if (t < 0.8) return span(vec2(0.7, a), vec2(0.8, b), t);
+    if (t < 0.91) return span(vec2(0.8, b), vec2(0.91, c), t);
+    if (t < 0.95) return span(vec2(0.91, c), vec2(0.95, d), t);
+    return span(vec2(0.95, d), vec2(1.0, 0.0), t);
+}
+
 bool incoming_ink(vec2 uv, float t, out vec3 color) {
     vec4 texel = getToColor(uv);
     float luma = luma_of(texel.rgb);
@@ -227,7 +241,17 @@ bool incoming_ink(vec2 uv, float t, out vec3 color) {
     if (texel.a < 0.5) return false;
     if (ink <= 0.0) return true;
     bool missing;
-    if (shadows_first(variant)) {
+    if (variant == 0) {
+        // torn along the lines of equal brightness, a band at a time
+        // (of a blurred picture: big smooth holes, not specks; at the top of each
+        // band, so that flat black stays whole)
+        float around = 0.0;
+        for (int i = 0; i < 9; i++)
+            around += luma_of(getToColor(uv + vec2(i % 3 - 1, i / 3 - 1) * vec2(0.012 / ratio, 0.012)).rgb) / 9.0;
+        missing = fract(around * 3.0) > 1.0 - door_lacks(tone_of(around), t) * ink;
+        color = mix(color, background, 0.55 * (1.0 - ramp(0.6, 0.9, t)) * ink);
+        return !missing;
+    } else if (shadows_first(variant)) {
         // from the darkest up, the highlights last
         missing = luma > mix(1.01, mix(0.42, 1.01, ramp(start, 0.93, t)), ink);
     } else {

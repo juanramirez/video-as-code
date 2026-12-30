@@ -406,3 +406,20 @@ def test_door_lands_at_the_last_moment(plugin, tmp_path: Path, pictures):
         # (the height as a share of the frame's; the middle, -1 to 1 across it)
         assert abs((rows[-1] - rows[0]) / 240 - tall) < 0.08, progress
         assert abs((columns[0] + columns[-1]) / 320 - 1 - middle) < 0.1, progress
+
+
+
+def test_door_inks_the_next_sheet_until_the_end(plugin, tmp_path: Path, pictures):
+    """As in the reference: still torn late on, the dark tones more than the rest."""
+    video = _rendered(tmp_path, pictures[:2], "variant: door")
+
+    def bare(progress: float, columns: slice) -> float:
+        (frame,) = _frames(video, 75 + int(progress * 49))
+        # (well inside the sheet, which at 0.9 is left of the middle)
+        return _paper(frame[62:168, columns])
+
+    assert bare(0.8, slice(35, 165)) > 0.45
+    assert 0.12 < bare(0.9, slice(35, 180)) < 0.5
+    # the picture's left is its dark side
+    assert bare(0.9, slice(35, 90)) > bare(0.9, slice(120, 175)) + 0.08
+    assert bare(0.95, slice(35, 90)) > 0.15

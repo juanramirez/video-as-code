@@ -130,6 +130,7 @@ Compared side by side, frame by frame, with the reference's own pictures.
 - `turn`: very close. The highlights erode a little faster; the floor shadow differs slightly.
 - `door`: very close. The next sheet waits small, left of the middle, and lands in the last few frames, as in the
   reference. The reference's layers come further apart and its far edge is foreshortened more.
+  Its next sheet is torn in bigger, smoother pieces than ours, and its dark tones come later.
 - `dive`: the same movement. The ink of the outgoing picture eats less of it, and the incoming plane crosses in later and covers less.
 - `approach`: the same movement. More ink remains on the outgoing picture, and the incoming one fills in sooner.
 - `pass`: the loosest. The reference's lighter layers spread much wider and stay on screen while the card leaves, and the middle of the transition is not as empty as ours.
