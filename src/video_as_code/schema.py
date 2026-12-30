@@ -1682,10 +1682,18 @@ def _title_animation(item: dict, errors: list[str]) -> Optional[RiseSpec]:
     return None
 
 
-def _draw_animated_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out_dir: Path,
-                         errors: list[str]) -> Optional[tuple[Path, float]]:
-    """(video, seconds) of a title with `animation:`, drawing it unless the
-    one for this very text, style and timing is already there."""
+def _draws_itself(clip: BinClipSpec) -> bool:
+    """A title the tool draws (risetitle.py) rather than Qt: one with
+    `animation:`, or whose `font` is a file - Qt's title clips only take the
+    name of an installed font."""
+    return clip.animation is not None or clip.font.lower().endswith(_FONT_FILES)
+
+
+def _draw_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out_dir: Path,
+                errors: list[str]) -> Optional[tuple[Path, float]]:
+    """(file, seconds) of a title the tool draws itself - a video with
+    `animation:`, else a picture - made unless the one for this very text,
+    style and timing is already there."""
     try:
         import PIL  # noqa: F401
     except ImportError:
@@ -1720,6 +1728,19 @@ def _draw_animated_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out
         background=clip.background, outline=round(clip.outline), outline_color=clip.outline_color,
         shadow=clip.shadow,
     )
+    if clip.animation is None:
+        key = hashlib.sha256(repr((style, stamp)).encode()).hexdigest()[:12]
+        out = out_dir / f"{clip.id}-{key}.png"
+        if not out.exists():
+            try:
+                out.parent.mkdir(parents=True, exist_ok=True)
+                part = out.with_name(out.stem + ".part.png")
+                risetitle.frame(risetitle.layout(style), 1.0, 0.5, "left").save(part)
+                part.replace(out)
+            except OSError as exc:
+                errors.append(msg("validation.title_animation_failed", id=clip.id, error=exc))
+                return None
+        return out, doc.project.default_image_duration
     # as long as the longest use of it needs: the letters stay put after `duration`
     seconds = max([doc.project.default_image_duration, clip.animation.duration] + [
         p.out if p.out is not None else p.in_ + (p.duration or 0)
@@ -1778,13 +1799,14 @@ def validate_and_resolve(doc: ProjectDoc) -> ResolvedProject:
     resolved_bin: dict[str, ResolvedBinClip] = {}
     for numeric_id, (clip_id, clip) in enumerate(bin_by_id.items(), start=1):
         kind = clip.type or probe.guess_type(clip.path)
-        if kind == "title" and clip.animation is not None:
-            # (a video of the letters coming up: from here on, like any other)
-            drawn = _draw_animated_title(clip, doc, fps, titles_dir, errors)
+        if kind == "title" and _draws_itself(clip):
+            # (the video of its letters coming up, or its picture: from here
+            # on, like any other)
+            drawn = _draw_title(clip, doc, fps, titles_dir, errors)
             if drawn is None:
                 continue
             clip.path, duration_seconds = drawn
-            kind = "video"
+            kind = "image" if clip.animation is None else "video"
         elif kind == "title":
             # Generated content, not a pre-existing asset: no duration to
             # probe (same "however long you like" flexibility as an

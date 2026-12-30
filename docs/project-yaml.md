@@ -167,6 +167,12 @@ says so.
 lists them, e.g. `"DejaVu Serif"`, `"Ubuntu"`); one it doesn't have is
 replaced by a default one without warning.
 
+`font` may also be a `.ttf`, `.otf` or `.ttc` file next to the project, for a
+typeface that isn't installed (`font_weight` and `italic` don't apply: give
+the file of that face). Such a title is drawn by the tool into `.titles/`,
+with Pillow (`pip install 'video-as-code[title]'`), and a missing file is an
+error.
+
 #### Letters that rise into place (`animation: rise`)
 
 ```yaml
@@ -184,9 +190,8 @@ starts, and the text stays still afterwards.
 The tool draws it itself, into a video with alpha in `.titles/`, made
 again when the text, style or timing changes: in the timeline, and in
 kdenlive, it is a video clip. It needs Pillow (`pip install
-'video-as-code[title]'`). `font` may then also be a `.ttf`/`.otf` file next
-to the project (without `font_weight`/`italic`: give the file of that
-face), and a family that isn't installed is an error. Finding a family by
+'video-as-code[title]'`). A family
+that isn't installed is an error here. Finding a family by
 name needs `fc-match` (fontconfig). Drawn by Pillow, the text may differ by
 a few pixels from the same still title, which Qt draws.
 

@@ -217,3 +217,26 @@ def test_an_updated_installed_font_is_drawn_again(tmp_path: Path, font, monkeypa
 
 def test_right_to_left_lines_move_whole(font):
     assert len(risetitle.layout(_style(font, "\u05e9\u05dc\u05d5\u05dd \u05e2\u05d5\u05dc\u05dd\nab")).letters) == 3
+
+
+# --- a still title with a font file -------------------------------------------
+
+def test_a_still_title_with_a_font_file(tmp_path: Path, font):
+    from PIL import Image
+
+    (tmp_path / "mine.ttf").write_bytes(Path(font[0]).read_bytes())
+    clip = _card(load_and_resolve(_project(tmp_path, "font: mine.ttf")))
+    assert clip.kind == "image" and clip.path.suffix == ".png" and clip.duration_frames == 50
+    style = _style(font, "HELLO", font_size=60, width=320, height=240, font_file=str(tmp_path / "mine.ttf"))
+    drawn = risetitle.frame(risetitle.layout(style), 1.0, 0.5, "edges")
+    assert ImageChops.difference(Image.open(clip.path).convert("RGBA"), drawn).getbbox() is None
+
+
+@pytest.mark.parametrize("keys, expected", [
+    ("font: missing.ttf", "missing.ttf"),
+    ("font: missing.ttf, color: red", "color"),
+])
+def test_a_still_title_never_takes_another_font_for_the_file(tmp_path: Path, font, keys: str, expected: str):
+    with pytest.raises(ValidationErrors) as exc:
+        load_and_resolve(_project(tmp_path, keys))
+    assert expected in str(exc.value)
