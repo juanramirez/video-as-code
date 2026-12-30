@@ -462,6 +462,19 @@ def test_door_brings_the_dark_tones_last(plugin, tmp_path: Path):
     assert len(late) > len(early) + 40
 
 
+def test_door_does_not_show_the_next_sheet_early(plugin, tmp_path: Path, pictures):
+    """As in the reference: left of the middle there is nothing of the next
+    picture while the card still swings, and it then comes in little by little."""
+    video = _rendered(tmp_path, pictures[:2], "variant: door")
+
+    def inked(progress: float) -> float:
+        (frame,) = _frames(video, _at(progress))
+        return 1 - _paper(frame[:170, :150])
+
+    assert inked(0.52) < 0.01 and inked(0.56) < 0.01
+    assert inked(0.74) > 0.05
+
+
 def test_the_next_sheet_comes_from_the_front(plugin, tmp_path: Path):
     """As in the reference: the sheet that backed off is passed by the next one,
     huge at first - covering it all - and settling into the frame."""

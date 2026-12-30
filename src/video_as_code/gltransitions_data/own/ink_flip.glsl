@@ -120,7 +120,7 @@ Pose incoming_door(float t, int layer) {
     p.yaw = layer == 0 ? 0.0 : -keys4(t, vec2(0.6, 1.5), vec2(0.67, 1.2), vec2(0.72, 0.55), vec2(0.77, 0.0));
     vec3 along = vec3(cos(p.yaw), 0.0, -sin(p.yaw));
     p.center = vec3(edge * ratio, 0.0, 0.0) - ratio * size * along;
-    p.shown = t >= (layer == 0 ? 0.5 : 0.6);
+    p.shown = t >= (layer == 0 ? 0.58 : 0.6);
     return p;
 }
 
@@ -295,7 +295,9 @@ bool incoming_ink(vec2 uv, float t, out vec3 color) {
         float around = 0.0;
         for (int i = 0; i < 9; i++)
             around += luma_of(getToColor(uv + vec2(i % 3 - 1, i / 3 - 1) * vec2(0.012 / ratio, 0.012)).rgb) / 9.0;
-        missing = fract(around * 3.0) > 1.0 - door_lacks(tone_of(around), t) * ink;
+        // (nothing of it to begin with: it comes in while the card still swings)
+        float lacks = mix(1.0, door_lacks(tone_of(around), t), ramp(0.58, 0.72, t));
+        missing = fract(around * 3.0) > 1.0 - lacks * ink;
         // (only the light tone is washed out: the others already show how the box turns)
         float wash = tone_of(around) == 0 ? 0.55 : 0.25;
         color = mix(color, background, wash * (1.0 - ramp(0.6, 0.9, t)) * ink);

@@ -43,7 +43,7 @@ A very faint floor shadow lies under the card while it is away from the frame's 
 
 | `variant` | Outgoing | Incoming |
 |---|---|---|
-| `door` | Shrinks, swings on a vertical axis that drifts to the middle of the frame, shows its back (mirrored) on one side, swings on to edge-on | Shares an upright edge with the leaving card, like two faces of a box: its middle tones turn round that edge from behind, the light one waits flat; the dark ones come last on a card of their own, turning into view in the middle; then it drifts right and fills the frame |
+| `door` | Shrinks, swings on a vertical axis that drifts to the middle of the frame, shows its back (mirrored) on one side, swings on to edge-on | Shares an upright edge with the leaving card, like two faces of a box: its middle tones turn round that edge from behind, the light one waits flat, coming in little by little; the dark ones come last on a card of their own, turning into view in the middle; then it drifts right and fills the frame |
 | `turn` | Shrinks, turns edge-on on its vertical axis | Turns in from edge-on to face front, then grows |
 | `pass` | Recedes to a small card, then tips and leaves past the upper left corner | Sweeps in from the right, steeply angled, and settles |
 | `dive` | Recedes to a small card in the middle | A tilted plane crosses in from the upper left, over it, and levels out |
