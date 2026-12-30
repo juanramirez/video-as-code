@@ -122,6 +122,22 @@ def _card(resolved):
     return clip
 
 
+def test_sliding_letters_come_from_the_right(font):
+    layout = risetitle.layout(_style(font, "IIIII"))
+    final = _box(risetitle.frame(layout, 1.0, 1.0, "left", "slide"))
+    early = _box(risetitle.frame(layout, 0.2, 1.0, "left", "slide"))
+    assert early[0] > final[0]  # to the right of where they end
+    assert (early[1], early[3]) == (final[1], final[3])  # at their own height, unsquashed
+
+
+def test_a_sliding_title_is_another_video(tmp_path: Path, font):
+    rise = _card(load_and_resolve(_project(tmp_path, "animation: rise"))).path
+    slide = _card(load_and_resolve(_project(tmp_path, "animation: slide"))).path
+    assert slide != rise and slide.exists()
+    # the letters of a sliding title arrive in reading order unless told otherwise
+    assert _card(load_and_resolve(_project(tmp_path, "animation: {type: slide, order: left}"))).path == slide
+
+
 def test_an_animated_title_is_a_video(tmp_path: Path, font):
     clip = _card(load_and_resolve(_project(tmp_path, "animation: rise")))
     assert clip.kind == "video" and clip.duration_frames == 50

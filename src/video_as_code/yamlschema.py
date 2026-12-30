@@ -340,8 +340,8 @@ def build(reference: str) -> dict:
         "font_size": _number(1, integer=True),
         "color": RGBA,
         "background": RGBA,
-        "animation": {"anyOf": [_enum(("rise",)), {"type": "object", "properties": {
-            "type": _enum(("rise",)), "duration": {"type": "number", "exclusiveMinimum": 0},
+        "animation": {"anyOf": [_enum(risetitle.KINDS), {"type": "object", "properties": {
+            "type": _enum(risetitle.KINDS), "duration": {"type": "number", "exclusiveMinimum": 0},
             "order": _enum(risetitle.ORDERS)}, "required": ["type"], "additionalProperties": False}]},
         "font_weight": {"anyOf": [_number(100, 900, integer=True), _enum(FONT_WEIGHTS)]},
         "italic": BOOL,

@@ -1382,7 +1382,8 @@
      "anyOf": [
       {
        "enum": [
-        "rise"
+        "rise",
+        "slide"
        ]
       },
       {
@@ -1390,7 +1391,8 @@
        "properties": {
         "type": {
          "enum": [
-          "rise"
+          "rise",
+          "slide"
          ]
         },
         "duration": {
@@ -1412,8 +1414,8 @@
        "additionalProperties": false
       }
      ],
-     "description": "`rise`: the letters come up from below, one after another, and stand into place. Or `{type: rise, duration: 0.5, order: edges}` (below).",
-     "markdownDescription": "`rise`: the letters come up from below, one after another, and stand into place. Or `{type: rise, duration: 0.5, order: edges}` (below)."
+     "description": "`rise`: the letters come up from below, one after another, and stand into place. `slide`: they come in from the right. Or a map with `type`, `duration` and `order` (below).",
+     "markdownDescription": "`rise`: the letters come up from below, one after another, and stand into place. `slide`: they come in from the right. Or a map with `type`, `duration` and `order` (below)."
     },
     "font_weight": {
      "anyOf": [

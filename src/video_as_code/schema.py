@@ -1667,16 +1667,17 @@ _LONGEST_RISE = 60.0
 
 
 def _title_animation(item: dict, errors: list[str]) -> Optional[RiseSpec]:
-    """A title's `animation`: `rise`, or a map with `type: rise` - None if
+    """A title's `animation`: `rise` or `slide`, or a map with that `type` - None if
     it is wrong (and why, in errors)."""
     value = item.get("animation")
     spec = {"type": value} if isinstance(value, str) else value
-    if isinstance(spec, dict) and spec.get("type") == "rise" and not set(spec) - {"type", "duration", "order"}:
+    if isinstance(spec, dict) and spec.get("type") in risetitle.KINDS and not set(spec) - {"type", "duration", "order"}:
         duration = spec.get("duration", RiseSpec.duration)
-        order = spec.get("order", RiseSpec.order)
+        # sliding letters arrive in reading order
+        order = spec.get("order", "left" if spec["type"] == "slide" else RiseSpec.order)
         if (isinstance(duration, (int, float)) and not isinstance(duration, bool) and 0 < duration <= _LONGEST_RISE
                 and order in risetitle.ORDERS):
-            return RiseSpec(float(duration), order)
+            return RiseSpec(float(duration), order, spec["type"])
     errors.append(msg("validation.title_animation_invalid", id=item.get("id"), value=value,
                       orders=", ".join(risetitle.ORDERS)))
     return None
@@ -1750,7 +1751,8 @@ def _draw_title(clip: BinClipSpec, doc: ProjectDoc, fps: FrameRate, out_dir: Pat
     out = out_dir / f"{clip.id}-{key}.mov"
     if not out.exists():
         try:
-            risetitle.write(style, out, fps.num, fps.den, frames, clip.animation.duration, clip.animation.order)
+            risetitle.write(style, out, fps.num, fps.den, frames, clip.animation.duration, clip.animation.order,
+                            clip.animation.kind)
         except OSError as exc:
             errors.append(msg("validation.title_animation_failed", id=clip.id, error=exc))
             return None

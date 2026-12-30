@@ -1058,7 +1058,7 @@ Verified by the test suite (`pytest`):
   OpenShot's 412 transitions as wipe shapes (`lumas.py`),
   lift/gamma/gain color grading, video stabilization (`deshake`),
   title clips (`titles.py`, multi-line text; `animation: rise`, letters that
-  come up from below, `risetitle.py`), guides/markers, bin
+  come up from below, or `slide`, in from the right, `risetitle.py`), guides/markers, bin
   folders, track name/hidden/locked/audio-muted state, project notes,
   default `qtblend` filter). Deterministic output
   (IDs derived via `ids.py`, no hashes/thumbnails, which kdenlive

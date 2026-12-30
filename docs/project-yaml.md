@@ -161,7 +161,7 @@ says so.
 | `outline` | `0` | An outline around each letter, this many pixels wide. |
 | `outline_color` | `[0, 0, 0, 255]` | Its colour. |
 | `shadow` | `false` | A drop shadow: `true` (soft, dark, 3 px down and right), or `{color: [r, g, b, a], blur: 6, offset: [3, 3]}`. |
-| `animation` | - | `rise`: the letters come up from below, one after another, and stand into place. Or `{type: rise, duration: 0.5, order: edges}` (below). |
+| `animation` | - | `rise`: the letters come up from below, one after another, and stand into place. `slide`: they come in from the right. Or a map with `type`, `duration` and `order` (below). |
 
 `font` takes any font installed on the machine that renders (`fc-list`
 lists them, e.g. `"DejaVu Serif"`, `"Ubuntu"`); one it doesn't have is
@@ -173,12 +173,15 @@ the file of that face). Such a title is drawn by the tool into `.titles/`,
 with Pillow (`pip install 'video-as-code[title]'`), and a missing file is an
 error.
 
-#### Letters that rise into place (`animation: rise`)
+#### Letters that move into place (`animation: rise`, `animation: slide`)
 
 ```yaml
 - {id: greeting, type: title, text: "Happy birthday!", font: "Impact", font_size: 90, animation: rise}
 - {id: card, type: title, text: "Day one", font: fonts/Some.ttf, animation: {type: rise, duration: 2.0, order: left}}
 ```
+
+With `slide`, each letter comes in from the right (from four font sizes away), fading in, at its
+own height; its `order` is `left` unless said otherwise, so the text arrives as it is read.
 
 `duration` is the seconds until the last letter is in place (`0.5`; a
 longer one slows every letter and the wait between them alike). `order` is

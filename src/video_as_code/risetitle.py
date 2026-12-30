@@ -1,5 +1,6 @@
-"""Titles whose letters come up from below and stand up into place (`animation: rise` on a
-`type: title` bin entry), drawn with Pillow into a video with alpha.
+"""Titles whose letters move into place one after another (`animation:` on a `type: title` bin
+entry): `rise`, up from below, standing up; `slide`, in from the right. Drawn with Pillow into a
+video with alpha.
 
 Each letter is its own layer at its final place: what drawing one more letter of the line adds to it, so
 kerning and joined scripts stay as the font sets them. A frame moves, squashes and fades those layers;
@@ -18,11 +19,13 @@ from pathlib import Path
 from typing import Optional
 
 ORDERS = ("edges", "left", "right", "random")
+KINDS = ("rise", "slide")
 
 # Measured on the reference, at 30 fps: each letter takes 8 of the 15 frames
 _LETTER_SHARE = 8 / 15
 _RISE = 1.2  # how far below it starts, in font sizes
 _SQUASH = 0.15  # its height there, of the final one
+_SLIDE = 4.0  # how far to the right a sliding letter starts, in font sizes
 
 _GENERIC_FAMILIES = ("sans", "serif", "monospace", "sans-serif")
 # fontconfig's weights for Qt's/CSS's 100-900
@@ -156,7 +159,7 @@ def _progress(layout: Layout, t: float, duration: float, order: str) -> list[flo
     return [min(1.0, max(0.0, (t - turn / last * (duration - each)) / each)) for turn in turns]
 
 
-def _masks(layout: Layout, t: float, duration: float, order: str):
+def _masks(layout: Layout, t: float, duration: float, order: str, kind: str):
     from PIL import Image, ImageChops
 
     progress = _progress(layout, t, duration, order)
@@ -168,7 +171,14 @@ def _masks(layout: Layout, t: float, duration: float, order: str):
         if p <= 0:
             continue
         eased = 1 - (1 - p) ** 3
-        x0, _, x1, y1 = letter.box
+        x0, y0, x1, y1 = letter.box
+        if kind == "slide":
+            shift = round((1 - eased) * _SLIDE * layout.size)
+            region = (x0 + shift, y0, x1 + shift, y1)
+            for target, mask in ((fill, letter.fill), (stroke, letter.stroke)):
+                faded = mask.point(lambda v: round(v * eased))
+                target.paste(ImageChops.add(target.crop(region), faded), region[:2])
+            continue
         height = max(1, round(letter.fill.height * (_SQUASH + (1 - _SQUASH) * eased)))
         bottom = y1 + round((1 - eased) * _RISE * layout.size)
         region = (x0, bottom - height, x1, bottom)
@@ -178,13 +188,13 @@ def _masks(layout: Layout, t: float, duration: float, order: str):
     return fill, stroke
 
 
-def frame(layout: Layout, t: float, duration: float, order: str):
+def frame(layout: Layout, t: float, duration: float, order: str, kind: str = "rise"):
     """The RGBA picture `t` seconds in."""
     from PIL import Image, ImageFilter
 
     style = layout.style
     canvas = layout.fill.size
-    fill, stroke = _masks(layout, t, duration, order)
+    fill, stroke = _masks(layout, t, duration, order, kind)
 
     def painted(mask, color):
         layer = Image.new("RGBA", canvas, tuple(color[:3]) + (0,))
@@ -205,7 +215,8 @@ def frame(layout: Layout, t: float, duration: float, order: str):
     return picture
 
 
-def write(style: Style, out: Path, fps_num: int, fps_den: int, frames: int, duration: float, order: str) -> None:
+def write(style: Style, out: Path, fps_num: int, fps_den: int, frames: int, duration: float, order: str,
+          kind: str = "rise") -> None:
     """The animation as a lossless video with alpha, `frames` long."""
     drawn = layout(style)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -219,9 +230,9 @@ def write(style: Style, out: Path, fps_num: int, fps_den: int, frames: int, dura
         for number in range(frames):
             t = number * fps_den / fps_num
             if t < duration - 1e-9:
-                data = frame(drawn, t, duration, order).tobytes()
+                data = frame(drawn, t, duration, order, kind).tobytes()
             else:
-                still = still or frame(drawn, duration, duration, order).tobytes()
+                still = still or frame(drawn, duration, duration, order, kind).tobytes()
                 data = still
             encoder.stdin.write(data)
         encoder.stdin.close()

@@ -87,9 +87,10 @@ class ProjectSpec:
 
 @dataclass(frozen=True)
 class RiseSpec:
-    """A title's `animation: rise` (see risetitle.py)."""
+    """A title's `animation:` (see risetitle.py)."""
     duration: float = 0.5  # seconds until the last letter is in place
     order: str = "edges"
+    kind: str = "rise"
 
 
 @dataclass(frozen=True)
