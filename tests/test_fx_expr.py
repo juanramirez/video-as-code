@@ -42,3 +42,8 @@ def test_rejected(bad):
 def test_the_error_names_what_is_wrong():
     with pytest.raises(ExprError, match="heigth"):
         compile_expr("heigth / 2", NAMES)
+
+
+@pytest.mark.parametrize("source", ["- -1", "-(-1)", "-(-(-2))", "1 - -1"])
+def test_two_minuses_never_make_a_decrement(source):
+    assert "--" not in compile_expr(source, ())

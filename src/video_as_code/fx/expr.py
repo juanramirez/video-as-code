@@ -47,7 +47,8 @@ def _emit(node: ast.AST, names: Collection[str]) -> str:
         return names[node.id] if isinstance(names, Mapping) else node.id
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         if isinstance(node.operand, ast.Constant):
-            return "-" + _number(node.operand.value)
+            # in brackets: after another minus it would read `--`, GLSL's decrement
+            return f"(-{_number(node.operand.value)})"
         return f"(-{_emit(node.operand, names)})"
     if isinstance(node, ast.BinOp):
         left, right = _emit(node.left, names), _emit(node.right, names)

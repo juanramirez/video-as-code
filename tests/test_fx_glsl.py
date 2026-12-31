@@ -379,3 +379,15 @@ def test_a_third_image_is_refused(tmp_path: Path):
     errors: list[str] = []
     assert definition.load(tmp_path / "t.yaml", errors) is None
     assert len(errors) == 1 and "t.yaml:10" in errors[0] and "c.png" in errors[0], errors
+
+
+def test_two_minuses_still_draw(plugin, tmp_path: Path):
+    (middle,) = _run(tmp_path, 'layers:\n  - source: from\n    transform: {x: "- -0"}\n', (MIDDLE,))
+    assert _near(middle[120, 160], RED)
+
+
+@pytest.mark.parametrize("folder", ["100% real", "a%d b%s"])
+def test_an_image_mask_from_a_folder_with_a_percent_sign(plugin, tmp_path: Path, folder):
+    clips = [_solid(tmp_path, "red.png", RED), _solid(tmp_path, "blue.png", BLUE)]
+    _, frame = _through_the_adapter(tmp_path / folder, _to('mask: {image: {file: "ramp map.png", below: 0.5}}'), clips)
+    assert _near(frame[120, 40], BLUE) and _near(frame[120, 280], RED)
