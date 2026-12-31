@@ -61,11 +61,11 @@ layers:                      # bottom first
   - source: from
     transform: {scale: "1 + 0.15 * p"}
   - source: to
-    mask: {circle: {radius: "ease.out_cubic(p) * diagonal / 2", softness: "softness * height"}}
+    mask: {circle: {radius: "ease.out_cubic(p) * (diagonal / 2 + softness * height)", softness: "softness * height"}}
 ```
 
 Top level: `effect`, `kind`, `description`, `duration`, `params` (numbers only), `background` (colour, default black),
-`motion_blur` (`{shutter: 0..1, samples: 2..32}`), and either `layers` or `shader` (a `.glsl` file beside it).
+`motion_blur` (`{shutter: 0..1, samples: 2..64}`, 32 by default), and either `layers` or `shader` (a `.glsl` file beside it).
 
 A layer:
 
@@ -73,7 +73,7 @@ A layer:
 |---|---|
 | `source` | `from`, `to` (transitions), `clip` (filters) or a colour |
 | `transform` | `x`, `y`, `scale`, `scale_x`, `scale_y`, `rotate`, `yaw`, `pitch`, `anchor` |
-| `edge` | outside the source: `transparent` (default), `clamp`, `mirror`, `repeat` |
+| `edge` | outside the source: `transparent`, `clamp`, `mirror`, `repeat`; by default `clamp` for a displaced layer, `transparent` otherwise |
 | `displace` | `map` (`noise: {scale, seed}` or `image: path`) and `amount` |
 | `color` | `brightness`, `contrast`, `saturation` |
 | `mask` | `circle`, `rect`, `gradient`, `image` or `luma` (of the layer itself), with `softness` and `invert` |
@@ -100,7 +100,7 @@ against that list and never executed.
   clockwise. `yaw`/`pitch` use a fixed camera in which an untransformed layer fills the frame. Masks are in frame
   coordinates and don't move with the layer's transform.
 - **Colour and alpha:** 8-bit sRGB, as the plugins work today; premultiplied inside the compiled shader, converted at
-  its edges. What alpha MLT hands the plugin has to be checked before relying on it.
+  its edges. MLT hands the plugin straight (not premultiplied) alpha and reads what it returns the same way (measured in the prototype).
 - **Motion blur** is a shutter, not a radius: the graph is evaluated at `samples` instants within `shutter` of a
   frame and averaged. It blurs the movement the effect adds, not what moves inside the video, and costs that many
   times more.
@@ -125,6 +125,9 @@ timeline:
 
 A name is looked up in the project's `effects/<name>.yaml`, then among the bundled ones. A project's file may not
 take a bundled name.
+
+A path with `=` or `;` must still reach the plugin: MLT reads such a property as keyframes, and the render comes
+out black without failing.
 
 ## Parts
 

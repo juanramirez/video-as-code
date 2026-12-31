@@ -24,7 +24,7 @@
 
 ## Review Focus
 
-1. A project folder with spaces and accents: effects and their images render the same (Tasks 7, 8).
+1. A project folder with spaces, accents, `=` or `;`: effects and their images render the same, never black (Tasks 7, 8).
 2. An expression that divides by zero or gives NaN (`scale: "p"` at `p=0`): that layer is not drawn, no black or garbage (Task 5).
 3. A portrait canvas (1080×1920): shapes and movements stay proportional, circles stay round (Task 6).
 4. One effect used twice with different parameters or durations: two shaders, neither overwrites the other (Task 5).
@@ -149,9 +149,9 @@ Effect(name: str, kind: str, description: str, duration: float, params: Mapping[
 - `definition.find(name: str, base: Path) -> Path | None` — `base/effects/<name>.yaml`, then `fx_data/<name>.yaml`.
 - `definition.bundled() -> tuple[str, ...]`
 
-Mask arguments: `circle {radius, center}`, `rect {x, y, width, height}`, `gradient {angle, position}`, `luma {below}`, `image {file, below}`. `softness` extends inward (a circle of radius 0 shows nothing). `motion_blur`: `shutter` 0..1, `samples` 2..32. Defaults: `edge: transparent`, `blend: over`, `opacity: 1`, `background: black`, `duration: 1.0`.
+Mask arguments: `circle {radius, center}`, `rect {x, y, width, height}`, `gradient {angle, position}`, `luma {below}`, `image {file, below}`. `softness` extends inward (a circle of radius 0 shows nothing). `motion_blur`: `shutter` 0..1, `samples` 2..64, default 32. Defaults: `edge: clamp` for a layer with `displace`, else `transparent`; `blend: over`, `opacity: 1`, `background: black`, `duration: 1.0`.
 
-- [ ] **Step 1:** Write tests: the spec's `iris-zoom` loads with 2 layers and `params["softness"].default == 0.05`; each of these gives `None` and one error that contains the file name, `:<line>:` and the key: unknown top-level key, unknown layer key, unknown name in an expression, `source: from` in a `filter`, both `layers` and `shader`, `samples: 64`, parameter default outside its range, `effect:` differing from the file name. `find("../x", base)` and `find("A B", base)` are `None` (names match `[a-z0-9_-]+`); a project file named like a bundled one is an error.
+- [ ] **Step 1:** Write tests: the spec's `iris-zoom` loads with 2 layers and `params["softness"].default == 0.05`; each of these gives `None` and one error that contains the file name, `:<line>:` and the key: unknown top-level key, unknown layer key, unknown name in an expression, `source: from` in a `filter`, both `layers` and `shader`, `samples: 65`, parameter default outside its range, `effect:` differing from the file name. `find("../x", base)` and `find("A B", base)` are `None` (names match `[a-z0-9_-]+`); a project file named like a bundled one is an error.
 - [ ] **Step 2:** Run → fails.
 - [ ] **Step 3:** Implement. Take line numbers from `yaml.compose`'s node marks.
 - [ ] **Step 4:** Run → passes.
@@ -203,7 +203,7 @@ Rules: canvas, parameters and duration are constants baked into the source. The 
 - Produces: `fx.from_properties(props: dict[str, str]) -> Optional[tuple[str, dict]]` — from the shader's header line when it is under a `.effects/` folder.
 - Keys: `transition: fx/<name>` + `fx_params` (scenes, parts); `type: fx/<name>` + `fx_params` (`transitions:`). Without `transition_duration`, the definition's `duration`.
 
-- [ ] **Step 1:** Tests: each bundled effect renders between `pictures[:2]` with ends equal to the clips; a project's own `effects/mine.yaml` works, also from a folder named `mi vídeo ñ`; in `parts:` and in `transitions:`; wrong parameter, unknown name (with the closest match) and audio-only scene are validation errors; build → import → build gives the same XML; `transition_duration` omitted uses `0.65` for `whip-pan`; editing the YAML changes `splitrender.segment_key`; without the plugin the error names `install-gl-transitions`.
+- [ ] **Step 1:** Tests: each bundled effect renders between `pictures[:2]` with ends equal to the clips; a project's own `effects/mine.yaml` works, also from folders named `mi vídeo ñ` and `a=b;c`; in `parts:` and in `transitions:`; wrong parameter, unknown name (with the closest match) and audio-only scene are validation errors; build → import → build gives the same XML; `transition_duration` omitted uses `0.65` for `whip-pan`; editing the YAML changes `splitrender.segment_key`; without the plugin the error names `install-gl-transitions`.
 - [ ] **Step 2:** Run → fails.
 - [ ] **Step 3:** Implement. Gallery: one card per bundled effect, as `gl_entries`.
 - [ ] **Step 4:** Run the full suite → passes. Regenerate the schema.
