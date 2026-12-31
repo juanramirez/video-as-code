@@ -1,0 +1,12 @@
+effect: liquid
+kind: transition
+description: This clip melts into the next, both rippling.
+duration: 1.0
+params:
+  amount: {default: 0.08, min: 0, max: 0.5}  # of the frame's height
+layers:
+  - source: from
+    displace: {map: {noise: {scale: 4}}, amount: "amount * height * p"}
+  - source: to
+    displace: {map: {noise: {scale: 4}}, amount: "amount * height * (1 - p)"}
+    opacity: "ease.in_out_sine(p)"

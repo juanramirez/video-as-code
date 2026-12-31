@@ -22,6 +22,12 @@ layers:
 """
 
 
+@pytest.fixture(autouse=True)
+def no_bundled(tmp_path: Path, monkeypatch):
+    """The tests' own iris-zoom.yaml isn't taken for a copy of the bundled one."""
+    monkeypatch.setattr(definition, "DATA_DIR", tmp_path / "none")
+
+
 def _load(folder: Path, text: str, name: str = "iris-zoom"):
     path = folder / f"{name}.yaml"
     path.write_text(text, encoding="utf-8")

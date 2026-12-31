@@ -718,6 +718,20 @@ scenes:
 Needs `video-as-code install-gl-transitions`, once. See
 `docs/project-yaml.md` and `examples/ink-flip/`.
 
+### `transition: fx/<name>`: effects in YAML
+
+Transitions defined as layers of the two clips, moved, masked, displaced and
+blended over time, with no shader to write:
+
+```yaml
+scenes:
+  - transition: fx/whip-pan        # or fx/iris-zoom, fx/liquid
+    clips: [beach.jpg, forest.jpg, city.jpg]
+```
+
+A project's own go in `effects/<name>.yaml`. Needs
+`video-as-code install-gl-transitions`, once. See `docs/project-yaml.md`.
+
 ### Even loudness: `loudness:`
 
 ```yaml

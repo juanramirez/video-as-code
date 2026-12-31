@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from . import glfilters, gltransitions, inkflip, lumas, meltpass, openshot_effects, probe
+from .fx import definition
 from .site import SITE_CSS
 from .errors import KdenliveAsCodeError
 from . import i18n
@@ -306,6 +307,18 @@ def gl_entries() -> tuple[Entry, ...]:
         replace(_scene(name, f"transition: gl\ngl: {name}", section="gl"), description=info.get("description", ""))
         for name, info in gltransitions.catalog().items()
     )
+
+
+def fx_entries() -> tuple[Entry, ...]:
+    """One per bundled effect (fx/) - once the plugin they need is built."""
+    if not gltransitions.installed():
+        return ()
+    out = []
+    for name in definition.bundled():
+        effect = definition.load(definition.DATA_DIR / f"{name}.yaml", [])
+        entry = _scene(f"fx/{name}", f"transition: fx/{name}", section="gl", seconds=effect.duration)
+        out.append(replace(entry, description=effect.description))
+    return tuple(out)
 
 
 def ink_flip_entries() -> tuple[Entry, ...]:
@@ -977,7 +990,7 @@ def build(
     melt_catalog = melt_entries(root / "melt-catalog.json")
     if melt_catalog:  # the references "no change" is told against
         melt_catalog = (replace(_SOUND_BASELINE, melt_catalog=True), *melt_catalog)
-    catalog = (*CATALOG, *(() if public else lut_entries()), *glsl_entries(), *openshot_entries(), *ink_flip_entries(), *gl_entries(), *melt_catalog)
+    catalog = (*CATALOG, *(() if public else lut_entries()), *glsl_entries(), *openshot_entries(), *fx_entries(), *ink_flip_entries(), *gl_entries(), *melt_catalog)
     if public:
         catalog = tuple(e for e in catalog if lumas.OPENSHOT_PREFIX not in e.project)
     baselines = {source: replace(e, melt_catalog=True) for source, e in _BASELINES.items()}

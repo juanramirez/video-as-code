@@ -6327,10 +6327,25 @@
       {
        "type": "string",
        "pattern": "^melt/."
+      },
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "fx/iris-zoom",
+          "fx/liquid",
+          "fx/whip-pan"
+         ]
+        },
+        {
+         "type": "string",
+         "pattern": "^fx/[a-z0-9_-]+$"
+        }
+       ]
       }
      ],
-     "description": "Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below), `ink_flip` (below) or any MLT transition as `melt/<service>` (below).\n\nDefault: `none`",
-     "markdownDescription": "Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below), `ink_flip` (below) or any MLT transition as `melt/<service>` (below).\n\nDefault: `none`"
+     "description": "Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below), `ink_flip` (below), an effect as `fx/<name>` (below) or any MLT transition as `melt/<service>` (below).\n\nDefault: `none`",
+     "markdownDescription": "Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below), `ink_flip` (below), an effect as `fx/<name>` (below) or any MLT transition as `melt/<service>` (below).\n\nDefault: `none`"
     },
     "transition_duration": {
      "type": "number",
@@ -6393,6 +6408,14 @@
      ],
      "description": "With `gl`: its parameters, `{<name>: <value>}`; the rest keep their defaults.",
      "markdownDescription": "With `gl`: its parameters, `{<name>: <value>}`; the rest keep their defaults."
+    },
+    "fx_params": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "number"
+     },
+     "description": "With `fx/<name>`: the effect's parameters, `{<name>: <number>}`; the rest keep their defaults (see *`transition: fx/<name>`* below). Its `transition_duration` is the effect's own.",
+     "markdownDescription": "With `fx/<name>`: the effect's parameters, `{<name>: <number>}`; the rest keep their defaults (see *`transition: fx/<name>`* below). Its `transition_duration` is the effect's own."
     },
     "variant": {
      "anyOf": [
@@ -6541,10 +6564,25 @@
       {
        "type": "string",
        "pattern": "^melt/."
+      },
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "fx/iris-zoom",
+          "fx/liquid",
+          "fx/whip-pan"
+         ]
+        },
+        {
+         "type": "string",
+         "pattern": "^fx/[a-z0-9_-]+$"
+        }
+       ]
       }
      ],
-     "description": "`wipe`, `affine`, `gl`, `ink_flip` or `melt/<service>`.\n\nDefault: *(required)*",
-     "markdownDescription": "`wipe`, `affine`, `gl`, `ink_flip` or `melt/<service>`.\n\nDefault: *(required)*"
+     "description": "`wipe`, `affine`, `gl`, `ink_flip`, `fx/<name>` or `melt/<service>`.\n\nDefault: *(required)*",
+     "markdownDescription": "`wipe`, `affine`, `gl`, `ink_flip`, `fx/<name>` or `melt/<service>`.\n\nDefault: *(required)*"
     },
     "track_a": {
      "type": "string",
@@ -6621,6 +6659,14 @@
      ],
      "description": "With `gl`: as on a scene.",
      "markdownDescription": "With `gl`: as on a scene."
+    },
+    "fx_params": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "number"
+     },
+     "description": "With `type: fx/<name>`: as on a scene.",
+     "markdownDescription": "With `type: fx/<name>`: as on a scene."
     },
     "variant": {
      "anyOf": [
@@ -6750,10 +6796,25 @@
         {
          "type": "string",
          "pattern": "^melt/."
+        },
+        {
+         "anyOf": [
+          {
+           "enum": [
+            "fx/iris-zoom",
+            "fx/liquid",
+            "fx/whip-pan"
+           ]
+          },
+          {
+           "type": "string",
+           "pattern": "^fx/[a-z0-9_-]+$"
+          }
+         ]
         }
        ],
-       "description": "From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`), `ink_flip` (its keys) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1, `ink_flip` 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts.",
-       "markdownDescription": "From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`), `ink_flip` (its keys) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1, `ink_flip` 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts."
+       "description": "From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`), `ink_flip` (its keys), `fx/<name>` (`fx_params`) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1, `ink_flip` 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts.",
+       "markdownDescription": "From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`), `ink_flip` (its keys), `fx/<name>` (`fx_params`) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1, `ink_flip` 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts."
       },
       "transition_duration": {
        "type": "number",
@@ -6816,6 +6877,14 @@
        ],
        "description": "With `gl`: its parameters, `{<name>: <value>}`; the rest keep their defaults.",
        "markdownDescription": "With `gl`: its parameters, `{<name>: <value>}`; the rest keep their defaults."
+      },
+      "fx_params": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       },
+       "description": "With `fx/<name>`: the effect's parameters, `{<name>: <number>}`; the rest keep their defaults (see *`transition: fx/<name>`* below). Its `transition_duration` is the effect's own.",
+       "markdownDescription": "With `fx/<name>`: the effect's parameters, `{<name>: <number>}`; the rest keep their defaults (see *`transition: fx/<name>`* below). Its `transition_duration` is the effect's own."
       },
       "variant": {
        "anyOf": [

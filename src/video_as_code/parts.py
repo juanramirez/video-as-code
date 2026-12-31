@@ -57,7 +57,7 @@ PARTS_TRACKS = ("Parts A", "Parts B")  # (alternating, like scenes.py's)
 _CONTAINER_KEYS = {"project", "parts"}  # (presets ones are gone once expanded)
 _TRANSITION_KEYS = {
     "transition", "transition_duration", "luma", "luma_softness", "luma_reverse", "style", "gl", "gl_params",
-    "transition_properties", *inkflip.KEYS,
+    "transition_properties", "fx_params", *inkflip.KEYS,
 }
 _BETWEEN_PARTS = ("none", "dissolve", "wipe", "affine", "iris", "flip", "gl", inkflip.NAME)
 

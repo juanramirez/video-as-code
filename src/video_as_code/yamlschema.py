@@ -31,7 +31,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import glfilters, gltransitions, inkflip, lumas, risetitle
+from . import fx, glfilters, gltransitions, inkflip, lumas, risetitle
+from .fx import definition
 from .derive import FIT_BACKGROUNDS
 from .meltpass import PREFIX as MELT_PREFIX
 from .models import AFFINE_STYLES, LUT_INTERPS, VALID_CLIP_TYPES, VALID_TRACK_TYPES
@@ -127,6 +128,10 @@ PAIR = _array(NUMBER, 2)
 QUAD = _array(NUMBER, 4)
 UNIT = _number(0, 1)
 MELT_NAME = {"type": "string", "pattern": f"^{re.escape(MELT_PREFIX)}."}
+# `fx/<name>`: the bundled ones to complete, and a project's own
+FX_NAME = {"anyOf": [{"enum": [fx.PREFIX + name for name in definition.bundled()]},
+                     {"type": "string", "pattern": f"^{fx.PREFIX}[a-z0-9_-]+$"}]}
+FX_PARAMS = {"type": "object", "additionalProperties": {"type": "number"}}
 
 
 def _ref(name: str) -> dict:
@@ -461,6 +466,7 @@ def build(reference: str) -> dict:
         "transition_properties": _ref("meltProperties"),
         "gl": _ref("gl"),
         "gl_params": _ref("glParams"),
+        "fx_params": FX_PARAMS,
         **ink_flip_keys,
     }
     definitions["scene"] = _object({
@@ -468,7 +474,7 @@ def build(reference: str) -> dict:
         "clips": _array(_ref("sceneClip"), min_items=1),
         "pacing": _enum(PACING_PRESETS),
         "duration": _number(above=0),
-        "transition": {"anyOf": [_enum(scene_transitions), MELT_NAME]},
+        "transition": {"anyOf": [_enum(scene_transitions), MELT_NAME, FX_NAME]},
         **transition_keys,
     }, scene_docs, required=("clips",), rules=gl_rules)
 
@@ -480,7 +486,7 @@ def build(reference: str) -> dict:
     }, docs.get("`guides:`", {}), required=("at",))
     transitions_docs = docs.get("`transitions:`", {})
     definitions["transition"] = _object({
-        "type": {"anyOf": [_enum(("wipe", "affine", "gl", inkflip.NAME)), MELT_NAME]},
+        "type": {"anyOf": [_enum(("wipe", "affine", "gl", inkflip.NAME)), MELT_NAME, FX_NAME]},
         "track_a": STRING,
         "track_b": STRING,
         "start": NUMBER,
@@ -492,6 +498,7 @@ def build(reference: str) -> dict:
         "properties": _ref("meltProperties"),
         "gl": _ref("gl"),
         "gl_params": _ref("glParams"),
+        "fx_params": FX_PARAMS,
         **ink_flip_keys,
     }, {**{k: scene_docs[k] for k in ink_flip_keys if k in scene_docs}, **transitions_docs}, required=("type", "track_a", "track_b", "start", "end"), rules=gl_rules)
 
@@ -502,7 +509,7 @@ def build(reference: str) -> dict:
         STRING,
         _object({
             "file": STRING,
-            "transition": {"anyOf": [_enum(_BETWEEN_PARTS), MELT_NAME]},
+            "transition": {"anyOf": [_enum(_BETWEEN_PARTS), MELT_NAME, FX_NAME]},
             **transition_keys,
         }, part_docs, required=("file",), rules=gl_rules),
     ]}

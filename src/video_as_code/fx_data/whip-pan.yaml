@@ -1,0 +1,10 @@
+effect: whip-pan
+kind: transition
+description: The camera whips to the right, this clip leaving as the next arrives.
+duration: 0.65
+motion_blur: {shutter: 0.6}
+layers:
+  - source: from
+    transform: {x: "-width * ease.in_out_cubic(p)"}
+  - source: to
+    transform: {x: "width * (1 - ease.in_out_cubic(p))"}

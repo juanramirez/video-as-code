@@ -119,7 +119,7 @@ from typing import Any, Optional
 from .timecode import resolve_fps
 from . import probe
 from .i18n import msg
-from . import inkflip, meltpass, transitions
+from . import fx, inkflip, meltpass, transitions
 from .models import (
     AffineTransitionSpec,
     MeltTransitionSpec,
@@ -138,7 +138,6 @@ PACING_PRESETS = {
     "normal": {"image": 3.0, "video_cap": 6.0},
     "slow": {"image": 5.0, "video_cap": 10.0},
 }
-DEFAULT_TRANSITION_DURATION = 1.0
 DEFAULT_LUMA = "linear_x"
 # "spin"/"cube" (rotate_z/rotate_y) were investigated for this cycle too,
 # but this project's real melt build doesn't actually rotate pixels for
@@ -315,18 +314,19 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
         # melt/<service> and gl both become an MLT transition between the
         # two alternating tracks (MeltTransitionSpec)
         is_melt = transition == "gl" or (isinstance(transition, str) and transition.startswith(meltpass.PREFIX))
-        if transition not in ("none", "dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, inkflip.NAME) and not is_melt:
+        is_fx = isinstance(transition, str) and transition.startswith(fx.PREFIX)
+        is_ink = transition == inkflip.NAME
+        if transition not in ("none", "dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, inkflip.NAME) and not (
+                is_melt or is_fx):
             errors.append(msg("validation.scene_transition_invalid", ctx=ctx, transition=transition))
             continue
-        is_ink = transition == inkflip.NAME
+        canvas = transitions.Canvas(doc.project.width, doc.project.height, doc.project.fps, source_dir)
         overlap = (
-            float(scene.get("transition_duration", inkflip.DEFAULT_DURATION if is_ink else DEFAULT_TRANSITION_DURATION))
-            if transition in ("dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS) or is_melt or is_ink
-            else 0.0
+            0.0 if transition == "none"
+            else float(scene.get("transition_duration", transitions.default_duration(transition, scene, canvas)))
         )
         maker = None
         if transitions.is_two_source(transition):
-            canvas = transitions.Canvas(doc.project.width, doc.project.height, doc.project.fps, source_dir)
             maker = transitions.prepare(transition, scene, ctx, errors, transitions.SCENE, canvas)
             if maker is None:
                 continue
@@ -350,7 +350,7 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
         clip_kinds = [bin_by_id[cid].type or probe.guess_type(bin_by_id[cid].path) for cid in clip_ids]
 
         is_audio_scene = all(k == "audio" for k in clip_kinds)
-        if transition in ("wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, inkflip.NAME) and is_audio_scene:
+        if (is_fx or transition in ("wipe", "affine", "iris", "flip", *BURST_TRANSITIONS, inkflip.NAME)) and is_audio_scene:
             errors.append(msg("validation.scene_transition_needs_video", ctx=ctx, transition=transition))
             continue
         active_track_clips = track_clips_audio if is_audio_scene else track_clips

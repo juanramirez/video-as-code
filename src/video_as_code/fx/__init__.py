@@ -1,9 +1,11 @@
 """Effects of this project's own: a YAML definition compiled to a GLSL shader.
 
-service() is the one place this package meets MLT."""
+check(), service() and from_properties() are where this package meets the
+project file and MLT."""
 from __future__ import annotations
 
 import difflib
+import json
 import math
 from pathlib import Path
 from typing import Any, Optional
@@ -11,6 +13,7 @@ from typing import Any, Optional
 from .. import gltransitions, glfilters
 from ..i18n import msg
 from ..models import MeltService
+from ..timecode import resolve_fps
 from . import definition, glsl
 
 PREFIX = "fx/"
@@ -42,10 +45,16 @@ def _values(effect, params: Any, ctx: str, errors: list[str]) -> Optional[dict[s
     return None if len(errors) > before else dict(params)
 
 
-def service(name: Any, params: Any, *, kind: str, base: Path, width: int, height: int, fps: float, duration: float,
-            ctx: str, errors: list[str]) -> Optional[MeltService]:
-    """The frei0r transition (or, kind "filter", filter) that draws effect
-    `name`, its shader written next to `base`; None with what's wrong added."""
+def default_duration(name: str, base: Path) -> float:
+    """The definition's own `duration`; 1.0 when it can't be read (check() then says why)."""
+    path = definition.find(name, base)
+    effect = None if path is None else definition.load(path, [])
+    return 1.0 if effect is None else effect.duration
+
+
+def check(name: Any, params: Any, *, kind: str, base: Path, ctx: str, errors: list[str]):
+    """(the definition, the parameters written) of effect `name`, ready to
+    render as `kind`; None with what's wrong added to `errors`."""
     path = definition.find(name, base)
     if path is None:
         known = _known(base)
@@ -62,15 +71,52 @@ def service(name: Any, params: Any, *, kind: str, base: Path, width: int, height
     values = _values(effect, params, ctx, errors)
     if values is None:
         return None
-    plugin = gltransitions if kind == "transition" else glfilters
-    if not plugin.installed():
+    if not _plugin(kind).installed():
         errors.append(msg("validation.fx_not_installed", ctx=ctx))
         return None
+    return effect, values
+
+
+def _plugin(kind: str):
+    return gltransitions if kind == "transition" else glfilters
+
+
+def service(name: Any, params: Any, *, kind: str, base: Path, width: int, height: int, fps: float, duration: float,
+            ctx: str, errors: list[str]) -> Optional[MeltService]:
+    """The frei0r transition (or, kind "filter", filter) that draws effect
+    `name`, its shader written next to `base`; None with what's wrong added."""
+    found = check(name, params, kind=kind, base=base, ctx=ctx, errors=errors)
+    if found is None:
+        return None
+    effect, values = found
     try:
-        source = glsl.compile(effect, width=width, height=height, fps=fps, duration=duration, params=values)
+        source = glsl.compile(effect, width=width, height=height, fps=resolve_fps(fps).fps, duration=duration,
+                              params=values)
     except NotImplementedError:
         errors.append(msg("validation.fx_no_images", ctx=ctx, name=name))
         return None
     shader = glsl.write(source, base)
-    return MeltService(plugin.SERVICE, (("shader", gltransitions.literal(str(shader))), ("progress", "0=0;-1=1"),
-                                        ("uniforms", "")))
+    return MeltService(_plugin(kind).SERVICE, (("shader", gltransitions.literal(str(shader))), ("progress", "0=0;-1=1"),
+                                               ("uniforms", "")))
+
+
+def from_properties(props: dict[str, str]) -> Optional[tuple[str, dict]]:
+    """(the effect's name, the parameters that differ from its defaults) for
+    the properties of a filter or transition service() made (reverse.py), read
+    from the shader's header; None for any other."""
+    shader = Path(gltransitions.unliteral(props.get("shader", "")))
+    if shader.parent.name != glsl.SHADERS_DIR or not shader.is_file():
+        return None
+    first = shader.read_text(encoding="utf-8").partition("\n")[0]
+    if not first.startswith(glsl.HEADER):
+        return None
+    name, _, text = first[len(glsl.HEADER):].partition(" ")
+    path = definition.find(name, shader.parent.parent)
+    effect = None if path is None else definition.load(path, [])
+    try:
+        values = json.loads(text)
+    except ValueError:
+        return None
+    if effect is None or not isinstance(values, dict):
+        return None
+    return name, {k: v for k, v in values.items() if k in effect.params and v != effect.params[k].default}

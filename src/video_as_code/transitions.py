@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Mapping, Optional
 
-from . import gltransitions, inkflip, lumas, meltpass
+from . import fx, gltransitions, inkflip, lumas, meltpass
 from .i18n import msg
 from .models import AFFINE_STYLES, AffineTransitionSpec, MeltTransitionSpec, WipeTransitionSpec
 
@@ -49,10 +49,12 @@ Maker = Callable[[str, str, float, float, "tuple[str, str]"], object]
 
 
 def is_two_source(kind: object) -> bool:
-    return isinstance(kind, str) and (kind in ("wipe", "affine", "gl", inkflip.NAME) or kind.startswith(meltpass.PREFIX))
+    return isinstance(kind, str) and (kind in ("wipe", "affine", "gl", inkflip.NAME) or kind.startswith((meltpass.PREFIX, fx.PREFIX)))
 
 
 def default_duration(kind: object, raw: Mapping, canvas: Canvas) -> float:
+    if isinstance(kind, str) and kind.startswith(fx.PREFIX):
+        return fx.default_duration(kind[len(fx.PREFIX):], canvas.base)
     return inkflip.DEFAULT_DURATION if kind == inkflip.NAME else DEFAULT_DURATION
 
 
@@ -91,5 +93,20 @@ def prepare(kind: str, raw: Mapping, ctx: str, errors: list[str], keys: Keys, ca
         if inkflip.parse(raw, ("", ""), ctx, errors) is None:
             return None
         return lambda a, b, start, end, pair: MeltTransitionSpec(a, b, start, end, inkflip.parse(raw, pair, ctx, []))
+    if kind.startswith(fx.PREFIX):
+        return _fx(kind[len(fx.PREFIX):], raw.get("fx_params"), ctx, errors, canvas)
     service = meltpass.parse_service("transition", kind[len(meltpass.PREFIX):], raw.get(keys.properties), ctx, errors)
     return None if service is None else _melt(service)
+
+
+def _fx(name: str, params: object, ctx: str, errors: list[str], canvas: Canvas) -> Optional[Maker]:
+    if fx.check(name, params, kind="transition", base=canvas.base, ctx=ctx, errors=errors) is None:
+        return None
+
+    def make(a, b, start, end, pair):
+        # (the shader is made per overlap: its motion blur depends on how long it lasts)
+        service = fx.service(name, params, kind="transition", base=canvas.base, width=canvas.width, height=canvas.height,
+                             fps=canvas.fps, duration=end - start, ctx=ctx, errors=errors)
+        return None if service is None else MeltTransitionSpec(a, b, start, end, service)
+
+    return make

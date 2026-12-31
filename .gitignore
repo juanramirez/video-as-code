@@ -16,6 +16,7 @@ dist/
 *.osp
 !examples/**/*.kdenlive.expected
 .titles/
+.effects/
 
 # Caches created by kdenlive/melt when opening a project
 *.kdenlive.tmp

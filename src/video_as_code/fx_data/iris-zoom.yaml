@@ -1,0 +1,11 @@
+effect: iris-zoom
+kind: transition
+description: The next clip opens in a circle while this one grows.
+duration: 1.0
+params:
+  softness: {default: 0.05, min: 0, max: 0.5}  # of the frame's height
+layers:
+  - source: from
+    transform: {scale: "1 + 0.15 * p"}
+  - source: to
+    mask: {circle: {radius: "ease.out_cubic(p) * (diagonal / 2 + softness * height)", softness: "softness * height"}}

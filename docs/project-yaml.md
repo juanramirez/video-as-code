@@ -297,7 +297,7 @@ at second 0.
 | `clips` | *(required)* | The clips (below). |
 | `pacing` | `normal` | How long each clip lasts when `duration` isn't given: `energetic` (stills 1.5 s, videos up to 3 s), `normal` (3 s / up to 6 s) or `slow` (5 s / up to 10 s). A video shorter than its cap plays whole. |
 | `duration` | - | Total length of the scene, split evenly across its clips. |
-| `transition` | `none` | Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below), `ink_flip` (below) or any MLT transition as `melt/<service>` (below). |
+| `transition` | `none` | Between consecutive clips: `none`, `dissolve`, `wipe`, `affine`, `iris`, `flip`, `glitch`, `delaygrab` or `cairogradient` - all but `none`/`dissolve` need video - `gl` (one of gl-transitions', below), `ink_flip` (below), an effect as `fx/<name>` (below) or any MLT transition as `melt/<service>` (below). |
 | `transition_duration` | `1.0` | Length of each transition. |
 | `luma` | `linear_x` | With `wipe`: its shape - `linear_x`, `linear_y`, `diagonal`, `radial`, `square`, `clock`, `spiral`, `bars_horizontal`, `bars_vertical`, `checkerboard`, `heart` or `bowtie`; or, with openshot-qt installed, one of OpenShot's 412 as `openshot/<name>` (see the README's *OpenShot's transitions*). |
 | `luma_softness` | `0` | With `wipe`: how soft the edge between the two clips is, from `0` (hard) to `1`. |
@@ -307,6 +307,7 @@ at second 0.
 | `gl` | - | With `gl`: which of gl-transitions' 125 (`cube`, `doorway`, `ripple`...; see *`transition: gl`* below). |
 | `gl_params` | - | With `gl`: its parameters, `{<name>: <value>}`; the rest keep their defaults. |
 | `variant`, `seed`, `direction`, `ink`, `perspective`, `background` | see below | With `ink_flip` (see *`transition: ink_flip`* below); its `transition_duration` is `2.0`. |
+| `fx_params` | - | With `fx/<name>`: the effect's parameters, `{<name>: <number>}`; the rest keep their defaults (see *`transition: fx/<name>`* below). Its `transition_duration` is the effect's own. |
 
 A scene's clip is a file path (`photos/beach.jpg`, added to the bin by
 itself), `{path: ...}`, or `{clip: <bin id>}`; the two map forms may also
@@ -331,7 +332,7 @@ A transition between two tracks over a time window, written directly
 
 | Key | Default | Meaning |
 |---|---|---|
-| `type` | *(required)* | `wipe`, `affine`, `gl`, `ink_flip` or `melt/<service>`. |
+| `type` | *(required)* | `wipe`, `affine`, `gl`, `ink_flip`, `fx/<name>` or `melt/<service>`. |
 | `track_a`, `track_b` | *(required)* | The two tracks, by `name`. |
 | `start`, `end` | *(required)* | The window, in timeline seconds. |
 | `luma` | `linear_x` | With `wipe`: its shape (see `scenes:`). |
@@ -340,6 +341,7 @@ A transition between two tracks over a time window, written directly
 | `style` | `zoom` | With `affine`: `zoom` or `slide`. |
 | `properties` | - | With `melt/<service>`: its properties, `{<property>: <value>}`. |
 | `gl`, `gl_params` | - | With `gl`: as on a scene. |
+| `fx_params` | - | With `type: fx/<name>`: as on a scene. |
 | `variant`, `seed`, `direction`, `ink`, `perspective`, `background` | see below | With `type: ink_flip` (see *`transition: ink_flip`* below). |
 
 ## `melt:` and `melt/<service>`
@@ -447,6 +449,74 @@ cut short at `default_image_duration`.
 The same keys work in `presets:`, in an entry of `parts:` and, with
 `type: ink_flip`, in `transitions:`. See `examples/ink-flip/`.
 
+## `transition: fx/<name>`
+
+Effects of video-as-code's own, each defined in a YAML file as layers moved,
+masked and blended over time, and compiled to a shader:
+
+```yaml
+scenes:
+  - transition: fx/iris-zoom
+    fx_params: {softness: 0.1}
+    clips: [beach.jpg, forest.jpg, city.jpg]
+```
+
+| Effect | What it does | Parameters | Duration |
+|---|---|---|---|
+| `whip-pan` | The camera whips to the right, one clip leaving as the next arrives, blurred by the movement. | - | `0.65` |
+| `iris-zoom` | The next clip opens in a circle while this one grows. | `softness` (`0.05`, 0 to 0.5): the circle's soft edge, of the frame's height. | `1.0` |
+| `liquid` | This clip melts into the next, both rippling. | `amount` (`0.08`, 0 to 0.5): how far the ripple moves, of the frame's height. | `1.0` |
+
+A project adds its own in `effects/<name>.yaml`, next to the YAML; it may not
+take a bundled effect's name. They work in `scenes:`, `parts:` and, as
+`type: fx/<name>`, in `transitions:`, and need the same plugin as
+`transition: gl`: `video-as-code install-gl-transitions`, once. The shaders
+made are kept in `.effects/`, which can be deleted at any time.
+
+```yaml
+effect: iris-zoom          # the file's name
+kind: transition
+description: The next clip opens in a circle while this one grows.
+duration: 1.0              # seconds, unless the project says otherwise
+params:
+  softness: {default: 0.05, min: 0, max: 0.5}
+layers:                    # bottom first
+  - source: from
+    transform: {scale: "1 + 0.15 * p"}
+  - source: to
+    mask: {circle: {radius: "ease.out_cubic(p) * (diagonal / 2 + softness * height)", softness: "softness * height"}}
+```
+
+| Top-level key | Default | Meaning |
+|---|---|---|
+| `effect` | *(required)* | The name: the file's, of `a-z`, `0-9`, `_` and `-`. |
+| `kind` | *(required)* | `transition`. |
+| `description` | - | One line, shown in the gallery. |
+| `duration` | `1.0` | Seconds. |
+| `params` | - | Numbers the project may change: `{<name>: {default, min, max}}`. |
+| `layers` | | The pictures drawn, bottom first. Either this or `shader`. |
+| `shader` | | A `.glsl` file beside the YAML with a gl-transitions function, `vec4 transition(vec2 uv)`, using `getFromColor`, `getToColor`, `progress` and `ratio`; each parameter is a `const float` of its name. It must return the clips at `progress` 0 and 1. |
+| `background` | `"#000000"` | Under the layers. |
+| `motion_blur` | - | `{shutter: 0..1, samples: 2..64}` (32 samples): blurs what moves. |
+
+| Layer key | Meaning |
+|---|---|
+| `source` | `from` (the clip leaving), `to` (the one arriving) or a colour, `"#rrggbb"`. |
+| `transform` | `x`, `y` (pixels, right and down), `scale`, `scale_x`, `scale_y`, `rotate` (degrees, clockwise), `yaw`, `pitch` (degrees, in perspective), `anchor: [x, y]` from the centre. |
+| `edge` | Outside the source: `transparent`, `clamp`, `mirror` or `repeat`; `clamp` for a displaced layer, else `transparent`. |
+| `displace` | `{map: {noise: {scale, seed}}, amount}`: moves each pixel up to `amount` pixels; `scale` is the noise cells across the frame's height. |
+| `color` | `brightness` (added, -1 to 1), `contrast` (around grey), `saturation`. |
+| `mask` | One of `circle: {radius, center}`, `rect: {width, height, x, y}`, `gradient: {angle, position}`, `luma: {below}` (the layer's dark parts), each with `softness` and `invert`. |
+| `opacity` | 0 to 1. |
+| `blend` | `over`, `add`, `multiply` or `screen`. |
+
+Any of these numbers may be an expression in quotes, computed per frame: `p`
+(progress, 0 to 1), `width`, `height`, `diagonal` (of the frame, pixels), `pi`,
+the parameters; `+ - * / %`; `min`, `max`, `abs`, `clamp`, `mix`, `smoothstep`,
+`sin`, `cos`, `sqrt`, `pow`, `floor`, `noise(x, y)` and `ease.in_`, `ease.out_`
+or `ease.in_out_` followed by `sine`, `quad`, `cubic` or `expo`. Positions are
+from the frame's centre.
+
 ## `presets:`, `presets_file:` and `use:`
 
 Named sets of keys, written once and used wherever a project file has a
@@ -523,7 +593,7 @@ scenes:
 |---|---|---|
 | `parts` | the main file, or a part | The parts, played one after the other: a file name (relative to the file listing it), or `{file: ..., ...}` with the keys of the transition into that part. A file with `parts:` has no `bin:`, `scenes:`, `timeline:`, `transitions:` or `guides:` of its own. |
 | `file` | a `parts:` entry | The part's file. |
-| `transition` and its keys | a `parts:` entry | From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`), `ink_flip` (its keys) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1, `ink_flip` 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts. |
+| `transition` and its keys | a `parts:` entry | From the part before into this one: `dissolve`, `wipe` (with `luma`, `luma_softness`, `luma_reverse`), `affine` (`style`), `iris`, `flip`, `gl` (`gl`, `gl_params`), `ink_flip` (its keys), `fx/<name>` (`fx_params`) or `melt/<service>` (`transition_properties`), over `transition_duration` (default 1, `ink_flip` 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts. |
 
 - Each part is a sequence of its own in the `.kdenlive` - kdenlive's
   nested sequences, named after the part's file - placed in the one that

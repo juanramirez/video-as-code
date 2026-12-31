@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
-from . import glfilters, gltransitions, inkflip, lumas, meltpass, probe, titles, xmlgen
+from . import fx, glfilters, gltransitions, inkflip, lumas, meltpass, probe, titles, xmlgen
 from .i18n import msg
 from .timecode import FrameRate, resolve_fps
 
@@ -910,6 +910,13 @@ class Importer:
                 return {"type": "affine", "track_a": track_a, "track_b": track_b, "start": start_s, "end": end_s, "style": style}
 
         if service == gltransitions.SERVICE:
+            effect = fx.from_properties(props)
+            if effect is not None:
+                name, params = effect
+                transition = {"type": fx.PREFIX + name, "track_a": track_a, "track_b": track_b, "start": start_s, "end": end_s}
+                if params:
+                    transition["fx_params"] = params
+                return transition
             ink = inkflip.from_properties(props)
             if ink is not None:
                 return {"type": inkflip.NAME, "track_a": track_a, "track_b": track_b, "start": start_s, "end": end_s, **ink}
@@ -1172,6 +1179,8 @@ class Importer:
                     return {"transition": "affine", "style": found["style"]}
                 if kind == inkflip.NAME:
                     return {"transition": kind, **{k: found[k] for k in inkflip.KEYS if k in found}}
+                if kind.startswith(fx.PREFIX):
+                    return {"transition": kind, **({"fx_params": found["fx_params"]} if found.get("fx_params") else {})}
                 if kind == "gl":
                     return {"transition": "gl", "gl": found["gl"], **({"gl_params": found["gl_params"]} if found.get("gl_params") else {})}
                 return {"transition": kind, **({"transition_properties": found["properties"]} if found.get("properties") else {})}

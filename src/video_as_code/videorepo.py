@@ -32,6 +32,7 @@ _GITIGNORE_TAIL = """\
 __pycache__/
 
 # Render caches and logs, all regenerated on demand
+.effects/
 .boomerang_cache/
 .render_cache/
 .render_split.*/
