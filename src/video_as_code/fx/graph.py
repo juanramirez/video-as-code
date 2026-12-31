@@ -62,7 +62,7 @@ class Effect:
     description: str
     duration: float
     params: Mapping[str, Param]
-    background: tuple[float, float, float]
+    background: Optional[tuple[float, float, float]]  # None: transparent (a filter's default)
     motion_blur: Optional[tuple[float, int]]  # (shutter, samples)
     layers: tuple[Layer, ...]  # bottom first
     shader: Optional[Path]

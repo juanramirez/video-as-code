@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ast
 import math
-from typing import Collection
+from typing import Collection, Mapping
 
 from ..i18n import msg
 
@@ -44,7 +44,7 @@ def _emit(node: ast.AST, names: Collection[str]) -> str:
     if isinstance(node, ast.Name):
         if node.id not in names:
             raise ExprError(msg("validation.fx_expr_name", name=node.id))
-        return node.id
+        return names[node.id] if isinstance(names, Mapping) else node.id
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         if isinstance(node.operand, ast.Constant):
             return "-" + _number(node.operand.value)
@@ -67,7 +67,8 @@ def _emit(node: ast.AST, names: Collection[str]) -> str:
 
 
 def compile_expr(source: object, names: Collection[str]) -> str:
-    """`source` (a number, or an expression as text) as a GLSL float."""
+    """`source` (a number, or an expression as text) as a GLSL float. `names`
+    are the ones it may use; a mapping gives what each is written as."""
     if not isinstance(source, str):
         return _number(source)
     if len(source) > _MAX_LENGTH:

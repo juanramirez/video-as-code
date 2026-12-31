@@ -295,7 +295,7 @@ def load(path: Path, errors: list[str]) -> Optional[Effect]:
     params = _params(r, keys["params"][1]) if "params" in keys else {}
     names = (*NAMES, *params)
 
-    background = (0.0, 0.0, 0.0)
+    background = (0.0, 0.0, 0.0) if kind == "transition" else None
     motion_blur = None
     layers: list[Layer] = []
     shader = None
