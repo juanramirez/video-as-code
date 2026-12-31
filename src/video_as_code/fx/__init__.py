@@ -5,12 +5,15 @@ project file and MLT."""
 from __future__ import annotations
 
 import difflib
+import hashlib
 import json
 import math
+import os
+import subprocess
 from pathlib import Path
 from typing import Any, Optional
 
-from .. import gltransitions, glfilters
+from .. import gltransitions, glfilters, probe
 from ..i18n import msg
 from ..models import MeltService
 from ..timecode import resolve_fps
@@ -89,15 +92,41 @@ def service(name: Any, params: Any, *, kind: str, base: Path, width: int, height
     if found is None:
         return None
     effect, values = found
-    try:
-        source = glsl.compile(effect, width=width, height=height, fps=resolve_fps(fps).fps, duration=duration,
-                              params=values)
-    except NotImplementedError:
-        errors.append(msg("validation.fx_no_images", ctx=ctx, name=name))
-        return None
+    textures = []
+    for k, image in enumerate(glsl.images(effect)):
+        texture = _texture(image, base, width, height)
+        if texture is None:
+            errors.append(msg("validation.fx_image_unreadable", ctx=ctx, name=name, file=image.name))
+            return None
+        textures.append((f"image{k}", gltransitions.literal(str(texture))))
+    source = glsl.compile(effect, width=width, height=height, fps=resolve_fps(fps).fps, duration=duration, params=values)
     shader = glsl.write(source, base)
     return MeltService(_plugin(kind).SERVICE, (("shader", gltransitions.literal(str(shader))), ("progress", "0=0;-1=1"),
-                                               ("uniforms", "")))
+                                               ("uniforms", ""), *textures))
+
+
+def _texture(image: Path, base: Path, width: int, height: int) -> Optional[Path]:
+    """`image` as the plugins read it, a grey PGM of the canvas's size in
+    `base`/.effects/, named by the file's content; None if ffmpeg can't read it."""
+    digest = hashlib.sha256(f"{width}x{height}\n".encode() + image.read_bytes()).hexdigest()[:16]
+    folder = Path(base).resolve() / glsl.SHADERS_DIR
+    path = folder / f"{digest}.pgm"
+    if path.is_file():
+        return path
+    folder.mkdir(parents=True, exist_ok=True)
+    part = folder / f"{digest}.{os.getpid()}.part.pgm"
+    try:
+        result = subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(image), "-frames:v", "1",
+             "-vf", f"scale={width}:{height},format=gray", str(part)],
+            env=probe.melt_env(), capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode or not part.is_file():
+        part.unlink(missing_ok=True)
+        return None
+    part.replace(path)
+    return path
 
 
 def from_properties(props: dict[str, str]) -> Optional[tuple[str, dict]]:

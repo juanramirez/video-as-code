@@ -324,6 +324,13 @@ def load(path: Path, errors: list[str]) -> Optional[Effect]:
                 samples = r.number(blur["samples"][1], "samples", 2, 64, "2..64") if "samples" in blur else DEFAULT_SAMPLES
                 if shutter is not None and samples is not None:
                     motion_blur = (shutter, int(samples))
+    seen: list[Path] = []
+    for layer in layers:
+        for part in (layer.displace, layer.mask):
+            if part is not None and part.image is not None and part.image not in seen:
+                seen.append(part.image)
+                if len(seen) == 3:
+                    errors.append(msg("validation.fx_images", at=f"{path.name}:{layer.line}", file=part.image.name))
     if len(errors) > before:
         return None
     return Effect(path.stem, kind, description, duration, MappingProxyType(params), background, motion_blur,

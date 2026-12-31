@@ -71,9 +71,16 @@ _EDGES = {"transparent": "fx_at", "clamp": "clamp(fx_at, 0.0, 1.0)", "repeat": "
 _CAMERA = 1.5
 
 
+def images(effect: Effect) -> list[Path]:
+    """The image files `effect` reads, in the order of the samplers image0, image1."""
+    used = [part.image for layer in effect.layers for part in (layer.displace, layer.mask) if part and part.image]
+    return list(dict.fromkeys(used))
+
+
 class _Compiler:
     def __init__(self, effect: Effect, names: Mapping[str, str], camera: float):
         self.effect, self.names, self.camera = effect, names, camera
+        self.images = images(effect)
 
     def expr(self, value) -> str:
         return compile_expr(value.source, self.names)
@@ -117,12 +124,14 @@ class _Compiler:
         body.append("fx_q = mat2(cos(fx_angle), -sin(fx_angle), sin(fx_angle), cos(fx_angle)) * fx_q / fx_size + fx_anchor;")
 
         if layer.displace is not None:
-            if layer.displace.kind != "noise":
-                raise NotImplementedError("image")
-            amount, cells = let(self.expr(layer.displace.amount)), let(self.expr(layer.displace.scale))
-            seed = layer.displace.seed
-            body += [f"vec2 fx_cell = s / height * {cells};",
-                     f"fx_q += (vec2(fx_noise(fx_cell, {_float(seed)}), fx_noise(fx_cell, {_float(seed + 1)})) - 0.5) * 2.0 * {amount};"]
+            amount = let(self.expr(layer.displace.amount))
+            if layer.displace.kind == "image":
+                offset = f"vec2({self.sample(layer.displace.image)})"
+            else:
+                cells, seed = let(self.expr(layer.displace.scale)), layer.displace.seed
+                body.append(f"vec2 fx_cell = s / height * {cells};")
+                offset = f"vec2(fx_noise(fx_cell, {_float(seed)}), fx_noise(fx_cell, {_float(seed + 1)}))"
+            body.append(f"fx_q += ({offset} - 0.5) * 2.0 * {amount};")
 
         body.append("vec2 fx_at = fx_uv(fx_q);")
         if layer.edge == "transparent":
@@ -153,10 +162,12 @@ class _Compiler:
         return (f"    // {self.effect.path.name}:{layer.line}\n    {{\n{declared}"
                 f"        if ({usable}) {{\n{lines}        }}\n    }}\n")
 
+    def sample(self, image: Path) -> str:
+        """The picture's grey at `s`, stretched over the frame (its top row first, as s is)."""
+        return f"texture(image{self.images.index(image)}, s / vec2(width, height) + 0.5).r"
+
     def mask(self, layer: Layer, let) -> list[str]:
         mask = layer.mask
-        if mask.shape == "image":
-            raise NotImplementedError("image")
         arg = {name: let(self.expr(value)) for name, value in mask.args.items()}
         soft = let(self.expr(mask.softness))
         if mask.shape == "circle":
@@ -169,9 +180,9 @@ class _Compiler:
             direction = f"vec2(cos(radians({arg['angle']})), sin(radians({arg['angle']})))"
             across = f"dot(s, {direction}) / dot(abs({direction}), vec2(width, height)) + 0.5"
             covered = f"fx_below({across}, {arg['position']}, {soft})"
-        else:  # luma: the layer's own dark parts, `below` included
-            covered = (f"({soft} > 0.0 ? fx_below(fx_luma(fx_c.rgb), {arg['below']}, {soft}) "
-                       f": step(fx_luma(fx_c.rgb), {arg['below']}))")
+        else:  # luma and image: the dark parts of the layer itself, or of a picture; `below` included
+            value = "fx_luma(fx_c.rgb)" if mask.shape == "luma" else self.sample(mask.image)
+            covered = f"({soft} > 0.0 ? fx_below({value}, {arg['below']}, {soft}) : step({value}, {arg['below']}))"
         return [f"float fx_m = {covered};", f"fx_c.a *= {'1.0 - fx_m' if mask.invert else 'fx_m'};"]
 
 

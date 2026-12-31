@@ -730,7 +730,9 @@ scenes:
 ```
 
 A project's own go in `effects/<name>.yaml`. Needs
-`video-as-code install-gl-transitions`, once. See `docs/project-yaml.md`.
+`video-as-code install-gl-transitions`, once - and again after updating
+video-as-code when a plugin has changed: validation says so (`gl`, `glsl:`
+and `ink_flip` use the same plugins). See `docs/project-yaml.md`.
 
 ### Even loudness: `loudness:`
 

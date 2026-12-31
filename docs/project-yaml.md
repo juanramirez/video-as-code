@@ -504,9 +504,9 @@ layers:                    # bottom first
 | `source` | `from` (the clip leaving), `to` (the one arriving) or a colour, `"#rrggbb"`. |
 | `transform` | `x`, `y` (pixels, right and down), `scale`, `scale_x`, `scale_y`, `rotate` (degrees, clockwise), `yaw`, `pitch` (degrees, in perspective), `anchor: [x, y]` from the centre. |
 | `edge` | Outside the source: `transparent`, `clamp`, `mirror` or `repeat`; `clamp` for a displaced layer, else `transparent`. |
-| `displace` | `{map: {noise: {scale, seed}}, amount}`: moves each pixel up to `amount` pixels; `scale` is the noise cells across the frame's height. |
+| `displace` | `{map: {noise: {scale, seed}}, amount}`: moves each pixel up to `amount` pixels; `scale` is the noise cells across the frame's height. Or `{map: {image: map.png}, amount}`: mid grey leaves a pixel where it is, white and black move it `amount` pixels each way (in both x and y). |
 | `color` | `brightness` (added, -1 to 1), `contrast` (around grey), `saturation`. |
-| `mask` | One of `circle: {radius, center}`, `rect: {width, height, x, y}`, `gradient: {angle, position}`, `luma: {below}` (the layer's dark parts), each with `softness` and `invert`. |
+| `mask` | One of `circle: {radius, center}`, `rect: {width, height, x, y}`, `gradient: {angle, position}`, `luma: {below}` (the layer's dark parts), `image: {file, below}` (the dark parts of a picture stretched over the frame), each with `softness` and `invert`. An effect reads two images at most; their paths are relative to its YAML. |
 | `opacity` | 0 to 1. |
 | `blend` | `over`, `add`, `multiply` or `screen`. |
 

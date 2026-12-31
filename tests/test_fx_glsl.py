@@ -315,3 +315,67 @@ def test_a_circle_is_round_on_a_portrait_canvas(plugin, tmp_path: Path):
     frame = np.frombuffer(data, np.uint8).reshape(320, 240, 3).astype(int)
     across, down = (frame[160, :, 2] > 128).sum(), (frame[:, 120, 2] > 128).sum()
     assert abs(across - 120) <= 3 and abs(down - 120) <= 3 and abs(across - down) <= 2
+
+
+# --- masks and displacement maps made from images ----------------------------
+
+def _ramp(folder: Path) -> None:
+    """Black on the left to white on the right, at a size that isn't the canvas's."""
+    folder.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.tile(np.linspace(0, 255, 101).astype(np.uint8), (30, 1))).save(folder / "ramp map.png")
+
+
+def _through_the_adapter(base: Path, body: str, clips):
+    effects = base / "effects"
+    _ramp(effects)
+    (effects / "mine.yaml").write_text(f"effect: mine\nkind: transition\n{body}", encoding="utf-8")
+    service, errors = _service(base, "mine")
+    assert errors == []
+    props = "".join(f"{k}: '{v}', " for k, v in service.properties)
+    keys = f"transition_duration: 1\ntransition_properties: {{{props}}}"
+    out = base.parent / "render"  # (melt takes an argument with `=` for a property)
+    out.mkdir(exist_ok=True)
+    video = _render(_project(base / "video", clips, keys, "melt/frei0r.gltransition"), out)
+    (middle,) = _frames(video, MIDDLE)
+    return service, middle
+
+
+@pytest.mark.parametrize("folder", ["plain", "with spaces and a=b"])
+def test_an_image_mask(plugin, tmp_path: Path, folder):
+    clips = [_solid(tmp_path, "red.png", RED), _solid(tmp_path, "blue.png", BLUE)]
+    service, frame = _through_the_adapter(tmp_path / folder, _to('mask: {image: {file: "ramp map.png", below: 0.5}}'), clips)
+    assert _near(frame[120, 40], BLUE) and _near(frame[120, 280], RED)
+    pgm = gltransitions.unliteral(dict(service.properties)["image0"])
+    assert Path(pgm).parent == tmp_path / folder / ".effects" and pgm.endswith(".pgm")
+
+
+def test_an_image_displacement_map(plugin, tmp_path: Path):
+    # white up to x=80; the map is grey 0..255 across, so x is sampled at x + (x / 320 - 0.5) * 100:
+    # the step, at 80 unmoved, shows where that is 80 - at x=99
+    clip = _solid(tmp_path, "step.png", (90, 90, 90))
+    picture = Image.open(clip)
+    picture.paste((255, 255, 255), (0, 0, 80, 240))
+    picture.save(clip)
+    body = 'layers:\n  - source: from\n    displace: {map: {image: "ramp map.png"}, amount: 50}\n'
+    _, frame = _through_the_adapter(tmp_path / "a", body, [clip, clip])
+    edge = int(np.argmax(frame[120, :, 0] < 170))
+    assert 94 <= edge <= 104, edge
+
+
+def test_a_file_that_is_no_image(plugin, tmp_path: Path):
+    (tmp_path / "effects").mkdir()
+    (tmp_path / "effects" / "bad.png").write_text("not a picture")
+    (tmp_path / "effects" / "mine.yaml").write_text(
+        "effect: mine\nkind: transition\nlayers:\n  - source: from\n    mask: {image: {file: bad.png, below: 1}}\n")
+    service, errors = _service(tmp_path, "mine")
+    assert service is None and len(errors) == 1 and "bad.png" in errors[0]
+
+
+def test_a_third_image_is_refused(tmp_path: Path):
+    for n in "abc":
+        (tmp_path / f"{n}.png").write_bytes(b"x")
+    layers = "".join(f"  - source: from\n    mask: {{image: {{file: {n}.png, below: 1}}}}\n" for n in "abac")
+    (tmp_path / "t.yaml").write_text("effect: t\nkind: transition\nlayers:\n" + layers)
+    errors: list[str] = []
+    assert definition.load(tmp_path / "t.yaml", errors) is None
+    assert len(errors) == 1 and "t.yaml:10" in errors[0] and "c.png" in errors[0], errors

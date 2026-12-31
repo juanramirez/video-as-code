@@ -33,6 +33,8 @@ typedef struct {
     char *shader, *uniforms;
     double progress;
     char *built_shader;
+    char *image[2], *built_image[2];
+    GLuint image_tex[2];
     EGLDisplay dpy;
     EGLContext ctx;
     GLuint prog, tex[2], out_tex, fbo, vao;
@@ -51,7 +53,7 @@ void f0r_get_plugin_info(f0r_plugin_info_t *info) {
     info->frei0r_version = FREI0R_MAJOR_VERSION;
     info->major_version = 1;
     info->minor_version = 0;
-    info->num_params = 3;
+    info->num_params = 5;
     info->explanation = "A gl-transitions transition, run on the GPU";
 }
 
@@ -60,6 +62,8 @@ void f0r_get_param_info(f0r_param_info_t *info, int i) {
     case 0: info->name = "shader"; info->type = F0R_PARAM_STRING; info->explanation = "gl-transitions GLSL ES 3.00 file"; break;
     case 1: info->name = "progress"; info->type = F0R_PARAM_DOUBLE; info->explanation = "0 to 1 over the transition"; break;
     case 2: info->name = "uniforms"; info->type = F0R_PARAM_STRING; info->explanation = "name:v[,v...] name:v ..."; break;
+    case 3: info->name = "image0"; info->type = F0R_PARAM_STRING; info->explanation = "binary PGM for sampler image0"; break;
+    case 4: info->name = "image1"; info->type = F0R_PARAM_STRING; info->explanation = "binary PGM for sampler image1"; break;
     }
 }
 
@@ -69,6 +73,8 @@ f0r_instance_t f0r_construct(unsigned int w, unsigned int h) {
     in->h = h;
     in->shader = strdup("");
     in->uniforms = strdup("");
+    in->image[0] = strdup("");
+    in->image[1] = strdup("");
     pthread_mutex_init(&in->lock, NULL);
     return in;
 }
@@ -84,6 +90,7 @@ void f0r_set_param_value(f0r_instance_t i, f0r_param_t p, int idx) {
     if (idx == 0) set_str(&in->shader, *(f0r_param_string *)p);
     else if (idx == 1) in->progress = *(double *)p;
     else if (idx == 2) set_str(&in->uniforms, *(f0r_param_string *)p);
+    else if (idx == 3 || idx == 4) set_str(&in->image[idx - 3], *(f0r_param_string *)p);
     pthread_mutex_unlock(&in->lock);
 }
 
@@ -92,6 +99,7 @@ void f0r_get_param_value(f0r_instance_t i, f0r_param_t p, int idx) {
     if (idx == 0) *(f0r_param_string *)p = in->shader;
     else if (idx == 1) *(double *)p = in->progress;
     else if (idx == 2) *(f0r_param_string *)p = in->uniforms;
+    else if (idx == 3 || idx == 4) *(f0r_param_string *)p = in->image[idx - 3];
 }
 
 /* Mesa's surfaceless platform first (any GPU it drives, or llvmpipe on
@@ -175,7 +183,7 @@ static const char *FRAG_HEAD =
     "precision highp int;\n"
     "in vec2 _uv;\n"
     "out vec4 _fragColor;\n"
-    "uniform sampler2D from, to;\n"
+    "uniform sampler2D from, to, image0, image1;\n"
     "uniform float progress, ratio;\n"
     "vec4 getFromColor(vec2 uv) { return texture(from, vec2(uv.x, 1.0 - uv.y)); }\n"
     "vec4 getToColor(vec2 uv) { return texture(to, vec2(uv.x, 1.0 - uv.y)); }\n"
@@ -244,6 +252,31 @@ static GLenum uniform_type(GLuint prog, const char *wanted) {
     return 0;
 }
 
+/* the binary PGM in->image[k] as a one-channel texture, top row first */
+static int load_image(inst_t *in, int k) {
+    FILE *f = fopen(in->image[k], "rb");
+    int w = 0, h = 0, max = 0;
+    unsigned char *data = NULL;
+    int ok = f && fscanf(f, "P5 %d %d %d", &w, &h, &max) == 3 && fgetc(f) != EOF && max == 255
+             && w > 0 && h > 0 && w <= 16384 && h <= 16384
+             && (data = malloc((size_t)w * h)) && fread(data, 1, (size_t)w * h, f) == (size_t)w * h;
+    if (f) fclose(f);
+    if (ok) {
+        if (!in->image_tex[k]) glGenTextures(1, &in->image_tex[k]);
+        glBindTexture(GL_TEXTURE_2D, in->image_tex[k]);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, w, h, 0, GL_RED, GL_UNSIGNED_BYTE, data);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        set_str(&in->built_image[k], in->image[k]);
+    } else fprintf(stderr, "frei0r.gltransition: can't read %s\n", in->image[k]);
+    free(data);
+    return ok;
+}
+
 static void set_uniforms(inst_t *in) {
     char *spec = strdup(in->uniforms), *save = NULL;
     for (char *item = strtok_r(spec, " ", &save); item; item = strtok_r(NULL, " ", &save)) {
@@ -306,6 +339,22 @@ void f0r_update2(f0r_instance_t i, double time, const uint32_t *in1, const uint3
     glUniform1i(glGetUniformLocation(in->prog, "to"), 1);
     glUniform1f(glGetUniformLocation(in->prog, "progress"), (float)in->progress);
     glUniform1f(glGetUniformLocation(in->prog, "ratio"), (float)in->w / in->h);
+    for (int k = 0; k < 2; k++) {
+        if (!*in->image[k]) continue;
+        glActiveTexture(GL_TEXTURE2 + k);
+        if ((!in->built_image[k] || strcmp(in->built_image[k], in->image[k])) && !load_image(in, k)) {
+            in->failed = 1;
+            break;
+        }
+        glBindTexture(GL_TEXTURE_2D, in->image_tex[k]);
+        glUniform1i(glGetUniformLocation(in->prog, k ? "image1" : "image0"), 2 + k);
+    }
+    if (in->failed) {
+        memset(out, 0, (size_t)in->w * in->h * 4);
+        eglMakeCurrent(in->dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        pthread_mutex_unlock(&in->lock);
+        return;
+    }
     set_uniforms(in);
     glBindFramebuffer(GL_FRAMEBUFFER, in->fbo);
     glViewport(0, 0, in->w, in->h);
@@ -331,6 +380,7 @@ void f0r_destruct(f0r_instance_t i) {
         if (in->prog) glDeleteProgram(in->prog);
         GLuint all[3] = {in->tex[0], in->tex[1], in->out_tex};
         glDeleteTextures(3, all);
+        glDeleteTextures(2, in->image_tex);
         glDeleteFramebuffers(1, &in->fbo);
         glDeleteVertexArrays(1, &in->vao);
         eglMakeCurrent(in->dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
@@ -339,6 +389,10 @@ void f0r_destruct(f0r_instance_t i) {
     free(in->shader);
     free(in->uniforms);
     free(in->built_shader);
+    for (int k = 0; k < 2; k++) {
+        free(in->image[k]);
+        free(in->built_image[k]);
+    }
     pthread_mutex_destroy(&in->lock);
     free(in);
 }
