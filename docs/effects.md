@@ -222,4 +222,5 @@ into `effects/` under another name and change it.
 | `shadows-first` | transition | The next clip surfaces through its shadows first, then its lights. | `softness` | 1.2 | a `luma` mask |
 | `drift` | transition | Both clips glide a little to the left while one turns into the other. | `distance` | 0.9 | `edge: mirror` |
 | `veil` | transition | A wide, soft diagonal veil uncovers the next clip. | `angle`, `softness` | 1.1 | a `gradient` mask |
+| `tip-away` | transition | This clip leans back and lies down, uncovering the next one as it brightens. | `shade` | 1.1 | `pitch` around an `anchor` |
 | `vignette-push` | filter | A slow push in, the borders darkened. | `zoom`, `dark` | the clip's | an inverted mask over a colour |

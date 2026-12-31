@@ -1,0 +1,12 @@
+effect: tip-away
+kind: transition
+description: This clip leans back and lies down, uncovering the next one as it brightens.
+duration: 1.1
+params:
+  shade: {default: 0.3, min: 0, max: 1}  # how dark the next clip starts
+layers:
+  - source: to
+    color: {brightness: "-shade * (1 - ease.out_sine(p))"}
+  - source: from
+    transform: {pitch: "90 * ease.in_quad(p)", anchor: [0, "height / 2"]}
+    opacity: "1 - smoothstep(0.6, 1, p)"
