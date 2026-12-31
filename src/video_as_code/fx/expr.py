@@ -6,6 +6,8 @@ import ast
 import math
 from typing import Collection
 
+from ..i18n import msg
+
 EASINGS = tuple(f"{kind}_{curve}" for kind in ("in", "out", "in_out") for curve in ("sine", "quad", "cubic", "expo"))
 # name -> how many arguments
 FUNCTIONS = {"min": 2, "max": 2, "abs": 1, "clamp": 3, "mix": 3, "smoothstep": 3, "sin": 1, "cos": 1, "sqrt": 1,
@@ -20,7 +22,7 @@ class ExprError(ValueError):
 
 def _number(value: object) -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ExprError(f"{value!r} is not a number")
+        raise ExprError(msg("validation.fx_expr_number", value=value))
     return repr(float(value))
 
 
@@ -32,8 +34,8 @@ def _function(node: ast.Call) -> tuple[str, int]:
     if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == "ease":
         if func.attr in EASINGS:
             return f"ease_{func.attr}", 1
-        raise ExprError(f"there is no ease.{func.attr}")
-    raise ExprError(f"there is no function {ast.dump(func) if not isinstance(func, ast.Name) else func.id}")
+        raise ExprError(msg("validation.fx_expr_function", name=f"ease.{func.attr}"))
+    raise ExprError(msg("validation.fx_expr_function", name=func.id if isinstance(func, ast.Name) else type(func).__name__))
 
 
 def _emit(node: ast.AST, names: Collection[str]) -> str:
@@ -41,7 +43,7 @@ def _emit(node: ast.AST, names: Collection[str]) -> str:
         return _number(node.value)
     if isinstance(node, ast.Name):
         if node.id not in names:
-            raise ExprError(f"there is no name {node.id!r}")
+            raise ExprError(msg("validation.fx_expr_name", name=node.id))
         return node.id
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         if isinstance(node.operand, ast.Constant):
@@ -56,12 +58,12 @@ def _emit(node: ast.AST, names: Collection[str]) -> str:
     if isinstance(node, ast.Call) and not node.keywords:
         name, count = _function(node)
         if len(node.args) != count:
-            raise ExprError(f"{name} takes {count} argument(s), not {len(node.args)}")
+            raise ExprError(msg("validation.fx_expr_arguments", name=name, count=count, given=len(node.args)))
         args = [_emit(arg, names) for arg in node.args]
         if name == "noise":
             return f"fx_noise(vec2({args[0]}, {args[1]}), 0.0)"
         return f"{name}({', '.join(args)})"
-    raise ExprError(f"{type(node).__name__} is not allowed")
+    raise ExprError(msg("validation.fx_expr_not_allowed", what=type(node).__name__))
 
 
 def compile_expr(source: object, names: Collection[str]) -> str:
@@ -69,9 +71,9 @@ def compile_expr(source: object, names: Collection[str]) -> str:
     if not isinstance(source, str):
         return _number(source)
     if len(source) > _MAX_LENGTH:
-        raise ExprError(f"longer than {_MAX_LENGTH} characters")
+        raise ExprError(msg("validation.fx_expr_long", limit=_MAX_LENGTH))
     try:
         tree = ast.parse(source.strip(), mode="eval")
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
-        raise ExprError(f"{source!r} is not an expression") from exc
+        raise ExprError(msg("validation.fx_expr_syntax", source=source)) from exc
     return _emit(tree.body, names)
