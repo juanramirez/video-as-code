@@ -6430,6 +6430,7 @@
           "fx/breathe",
           "fx/iris-zoom",
           "fx/liquid",
+          "fx/shadows-first",
           "fx/vignette-push",
           "fx/whip-pan"
          ]
@@ -6670,6 +6671,7 @@
           "fx/breathe",
           "fx/iris-zoom",
           "fx/liquid",
+          "fx/shadows-first",
           "fx/vignette-push",
           "fx/whip-pan"
          ]
@@ -6905,6 +6907,7 @@
             "fx/breathe",
             "fx/iris-zoom",
             "fx/liquid",
+            "fx/shadows-first",
             "fx/vignette-push",
             "fx/whip-pan"
            ]

@@ -1,0 +1,10 @@
+effect: shadows-first
+kind: transition
+description: The next clip surfaces through its shadows first, then its lights.
+duration: 1.2
+params:
+  softness: {default: 0.7, min: 0, max: 1}  # how many tones arrive at once
+layers:
+  - source: from
+  - source: to
+    mask: {luma: {below: "ease.in_out_sine(p) * (1 + softness)", softness: softness}}

@@ -469,6 +469,7 @@ scenes:
 | `liquid` | This clip melts into the next, both rippling. | `amount` (`0.08`, 0 to 0.5): how far the ripple moves, of the frame's height. | `1.0` |
 | `breathe` | This clip swells gently as it fades, and the next one settles into place. | `amount` (`0.07`, 0 to 0.3): how much the pictures grow. | `0.9` |
 | `bloom` | A dissolve through a soft glow. | `glow` (`0.3`, 0 to 1): the brightness added halfway. | `1.0` |
+| `shadows-first` | The next clip surfaces through its shadows first, then its lights. | `softness` (`0.7`, 0 to 1): how many tones arrive at once. | `1.2` |
 
 A project adds its own in `effects/<name>.yaml`, next to the YAML; it may not
 take a bundled effect's name. **`docs/effects.md`** says how to write one. They
