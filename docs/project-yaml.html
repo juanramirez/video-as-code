@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -89,7 +89,7 @@ a.to-doc { color: var(--accent); }
 </style>
 </head>
 <body>
-<nav class="site"><span class="pages"><a href="index.html">video-as-code</a><button class="menu" type="button" aria-label="Secciones" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.closest('nav').classList.toggle('open'))"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button><span class="more"><a href="making-a-video.html">How to make a video</a><a href="project-yaml.html" aria-current=page>Project YAML reference</a><a href="reconstructing.html">How to recover a YAML</a><a href="../gallery/index.html">Galería</a></span></span><span class="out"><a class="author" href="https://juan-ramirez.es/">por Juan Ramírez</a><a class="repo" href="https://github.com/juanramirez/video-as-code"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></span></nav>
+<nav class="site"><span class="pages"><a href="index.html">video-as-code</a><button class="menu" type="button" aria-label="Sections" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.closest('nav').classList.toggle('open'))"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button><span class="more"><a href="making-a-video.html">How to make a video</a><a href="project-yaml.html" aria-current=page>Project YAML reference</a><a href="effects.html">Writing effects</a><a href="reconstructing.html">How to recover a YAML</a><a href="../gallery/index.html">Gallery</a></span></span><span class="out"><a class="author" href="https://juan-ramirez.es/">by Juan Ramírez</a><a class="repo" href="https://github.com/juanramirez/video-as-code"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></span></nav>
 <main>
 <h1 id="project-yaml-reference">Project YAML reference</h1>
 <p>Every key a project file accepts, what it means and its default. For a
@@ -388,12 +388,12 @@ exactly one way to get its file:</p>
 <td>Take the short video inside a phone's motion photo (<code>.MP.jpg</code>) instead of the photo; the result is an <code>.mp4</code>.</td>
 </tr>
 <tr id="key-rotate">
-<td><code>rotate</code> <a class="to-gallery" href="../gallery/index.html#card-derive-rotate" title="Verlo en la galería">▶</a></td>
+<td><code>rotate</code> <a class="to-gallery" href="../gallery/index.html#card-derive-rotate" title="See it in the gallery">▶</a></td>
 <td><code>180</code></td>
 <td>Turn the picture 90, 180 or 270 degrees clockwise, before anything else (so <code>crop</code> works on the turned picture): for a photo whose EXIF orientation tag is wrong, shown upside down or on its side.</td>
 </tr>
 <tr id="key-mirror">
-<td><code>mirror</code> <a class="to-gallery" href="../gallery/index.html#card-derive-mirror" title="Verlo en la galería">▶</a></td>
+<td><code>mirror</code> <a class="to-gallery" href="../gallery/index.html#card-derive-mirror" title="See it in the gallery">▶</a></td>
 <td><code>true</code></td>
 <td>Flip the picture left to right, after <code>rotate</code> and before the rest (so <code>crop</code> works on the flipped picture): for a selfie saved mirrored, with its writing backwards.</td>
 </tr>
@@ -408,12 +408,12 @@ exactly one way to get its file:</p>
 <td>Remove these input-second ranges from the middle, picture and sound alike.</td>
 </tr>
 <tr id="key-crop">
-<td><code>crop</code> <a class="to-gallery" href="../gallery/index.html#card-clip-crop" title="Verlo en la galería">▶</a></td>
+<td><code>crop</code> <a class="to-gallery" href="../gallery/index.html#card-clip-crop" title="See it in the gallery">▶</a></td>
 <td><code>{x: 0, y: 156, w: 4080, h: 2760}</code></td>
 <td>Keep this rectangle, in input pixels.</td>
 </tr>
 <tr id="key-scale">
-<td><code>scale</code> <a class="to-gallery" href="../gallery/index.html#card-derive-feather" title="Verlo en la galería">▶</a></td>
+<td><code>scale</code> <a class="to-gallery" href="../gallery/index.html#card-derive-feather" title="See it in the gallery">▶</a></td>
 <td><code>[1920, 1080]</code></td>
 <td>Resize; <code>-1</code> on one side keeps the aspect ratio. Two sizes of another shape stretch the picture to it (square pixels: it shows at that shape).</td>
 </tr>
@@ -423,7 +423,7 @@ exactly one way to get its file:</p>
 <td>Undo a vignette baked into the input (a shot taken from an old edit, say): how bright its corners are relative to its centre, between 0 and 1.</td>
 </tr>
 <tr id="key-fit">
-<td><code>fit</code> <a class="to-gallery" href="../gallery/index.html#card-derive-fit-blur" title="Verlo en la galería">▶</a></td>
+<td><code>fit</code> <a class="to-gallery" href="../gallery/index.html#card-derive-fit-blur" title="See it in the gallery">▶</a></td>
 <td><code>{size: [1440, 960], background: blur}</code></td>
 <td>Make the whole picture fit inside <code>size</code>, centred, and fill the rest: <code>blur</code> (the default) with a blurred copy of the picture enlarged to cover it, <code>black</code> with black. Fits a portrait photo into a landscape frame without cropping it. With <code>blur</code>, <code>lighten: 0.35</code> (0-1) brightens the blurred copy - every channel times 1 + 5 x <code>lighten</code>, so its colours stay (a dark brown turns light brown, not grey) - for a dark picture (a cave, a night shot) whose blurred surround would otherwise look like plain black. As a <strong>card</strong> on its blurred copy (<code>blur</code> only): <code>margin: 60</code> keeps at least that many px of the copy all round the picture, <code>radius: 40</code> rounds its corners, <code>edge: 8</code> softens its edge over that many px, <code>shadow: 0.45</code> (0-1) lays a soft shadow of its shape under it, <code>dim: 0.2</code> (0-1) darkens the copy so the card stands out - e.g. <code>{size: [1920, 1080], background: blur, margin: 60, radius: 40, edge: 8, shadow: 0.45, dim: 0.2}</code>; any picture shape, a portrait one as a tall card. <code>margin</code>, <code>radius</code> and <code>edge</code> are whole pixels, <code>margin</code> less than half the smaller side of <code>size</code>; <code>shadow</code> and <code>dim</code> go from 0 up to (not including) 1; <code>dim</code> and <code>lighten</code> don't go together. On a video, the card's shape and shadow are worked out once, on its first frame.</td>
 </tr>
@@ -433,7 +433,7 @@ exactly one way to get its file:</p>
 <td>Soft edges: the picture fades out over its last that many pixels on every side, to black (and, with <code>fit: blur</code>, the picture itself also melts into its blurred surround).</td>
 </tr>
 <tr id="key-vignette">
-<td><code>vignette</code> <a class="to-gallery" href="../gallery/index.html#card-derive-vignette" title="Verlo en la galería">▶</a></td>
+<td><code>vignette</code> <a class="to-gallery" href="../gallery/index.html#card-derive-vignette" title="See it in the gallery">▶</a></td>
 <td><code>0.81</code></td>
 <td>Darken the edges, the reverse of <code>devignette</code>: how bright the corners end up relative to the centre, between 0 and 1.</td>
 </tr>
@@ -468,7 +468,7 @@ exactly one way to get its file:</p>
 <td>Enlarge a still or a gif x4 with Real-ESRGAN (slow; <code>fetch</code> offers to install it).</td>
 </tr>
 <tr id="key-openshot">
-<td><code>openshot</code> <a class="to-gallery" href="../gallery/index.html#card-openshot-analogtape" title="Verlo en la galería">▶</a></td>
+<td><code>openshot</code> <a class="to-gallery" href="../gallery/index.html#card-openshot-analogtape" title="See it in the gallery">▶</a></td>
 <td><code>[{effect: Wave, amplitude: 0.6}]</code></td>
 <td>libopenshot's effects, last of all, in order: video ones (<code>Wave</code>, <code>AnalogTape</code>, <code>LensFlare</code>, <code>SphericalProjection</code>, <code>Pixelate</code>, <code>ColorShift</code>, <code>Shift</code>, <code>Bars</code>...) and audio ones (<code>Echo</code>, <code>Robotization</code>, <code>Whisperization</code>, <code>Distortion</code>...). Each a map with its <code>effect</code> and any of its properties: a number, a map of seconds to numbers (keyframes), a colour (<code>[r, g, b]</code> or <code>"#rrggbb"</code>), <code>true</code>/<code>false</code> or text - checked against libopenshot's own catalog. <code>Caption</code> (draws nothing outside OpenShot's editor: use a <code>type: title</code> clip) and <code>Mask</code> (needs a mask picture it can't be given) are refused. Needs libopenshot's Python bindings (<code>python3-openshot</code>, which <code>openshot-qt</code> brings): run with the system's Python (<code>VIDEO_AS_CODE_OPENSHOT_PYTHON</code> for another). Not with <code>upscale</code>.</td>
 </tr>
@@ -496,7 +496,7 @@ says so.</p>
 </thead>
 <tbody>
 <tr id="key-text">
-<td><code>text</code> <a class="to-gallery" href="../gallery/index.html#card-title-title-card" title="Verlo en la galería">▶</a></td>
+<td><code>text</code> <a class="to-gallery" href="../gallery/index.html#card-title-title-card" title="See it in the gallery">▶</a></td>
 <td><em>(required)</em></td>
 <td>The text; may span several lines.</td>
 </tr>
@@ -545,11 +545,40 @@ says so.</p>
 <td><code>false</code></td>
 <td>A drop shadow: <code>true</code> (soft, dark, 3 px down and right), or <code>{color: [r, g, b, a], blur: 6, offset: [3, 3]}</code>.</td>
 </tr>
+<tr id="key-animation">
+<td><code>animation</code></td>
+<td>-</td>
+<td><code>rise</code>: the letters come up from below, one after another, and stand into place. <code>slide</code>: they come in from the right. Or a map with <code>type</code>, <code>duration</code> and <code>order</code> (below).</td>
+</tr>
 </tbody>
 </table>
 <p><code>font</code> takes any font installed on the machine that renders (<code>fc-list</code>
 lists them, e.g. <code>"DejaVu Serif"</code>, <code>"Ubuntu"</code>); one it doesn't have is
 replaced by a default one without warning.</p>
+<p><code>font</code> may also be a <code>.ttf</code>, <code>.otf</code> or <code>.ttc</code> file next to the project, for a
+typeface that isn't installed (<code>font_weight</code> and <code>italic</code> don't apply: give
+the file of that face). Such a title is drawn by the tool into <code>.titles/</code>,
+with Pillow (<code>pip install 'video-as-code[title]'</code>), and a missing file is an
+error.</p>
+<h4 id="letters-that-move-into-place-animation-rise-animation-slide">Letters that move into place (<code>animation: rise</code>, <code>animation: slide</code>)</h4>
+<pre><code class="language-yaml">- {id: greeting, type: title, text: &quot;Happy birthday!&quot;, font: &quot;Impact&quot;, font_size: 90, animation: rise}
+- {id: card, type: title, text: &quot;Day one&quot;, font: fonts/Some.ttf, animation: {type: rise, duration: 2.0, order: left}}
+</code></pre>
+<p>With <code>slide</code>, each letter comes in from the right (from four font sizes away), fading in, at its
+own height; its <code>order</code> is <code>left</code> unless said otherwise, so the text arrives as it is read.</p>
+<p><code>duration</code> is the seconds until the last letter is in place (<code>0.5</code>; a
+longer one slows every letter and the wait between them alike). <code>order</code> is
+<code>edges</code> (both ends towards the middle, the default), <code>left</code>, <code>right</code> or
+<code>random</code> (the same every time for the same text). A right-to-left line
+(Arabic, Hebrew) rises whole, as one letter. It starts where the clip
+starts, and the text stays still afterwards.</p>
+<p>The tool draws it itself, into a video with alpha in <code>.titles/</code>, made
+again when the text, style or timing changes: in the timeline, and in
+kdenlive, it is a video clip. It needs Pillow (<code>pip install
+'video-as-code[title]'</code>). A family
+that isn't installed is an error here. Finding a family by
+name needs <code>fc-match</code> (fontconfig). Drawn by Pillow, the text may differ by
+a few pixels from the same still title, which Qt draws.</p>
 <h2 id="timelinetracks"><code>timeline.tracks:</code></h2>
 <p><code>timeline:</code> holds one key, <code>tracks</code>: a list of tracks. Later tracks are stacked above earlier ones: a clip
 with <code>fade_in</code> on a later track fades in over what plays below it.</p>
@@ -644,7 +673,7 @@ required.</p>
 </thead>
 <tbody>
 <tr id="key-speed">
-<td><code>speed</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-speed" title="Verlo en la galería">▶</a></td>
+<td><code>speed</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-speed" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>Constant speed factor (<code>2.0</code> = twice as fast, negative = backwards).</td>
 </tr>
@@ -654,7 +683,7 @@ required.</p>
 <td>Keep the sound's pitch when <code>speed</code> changes it.</td>
 </tr>
 <tr id="key-speed_ramp">
-<td><code>speed_ramp</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-speed-ramp" title="Verlo en la galería">▶</a></td>
+<td><code>speed_ramp</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-speed-ramp" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>Changing speed: <code>[{at: 0, speed: 4}, {at: 0.75, speed: 1}]</code> - each entry starts a constant-speed stretch at <code>at</code> seconds into the clip; the first must be at <code>0</code>. Not together with <code>speed</code> or <code>in</code>; needs <code>out</code> or <code>duration</code>.</td>
 </tr>
@@ -664,7 +693,7 @@ required.</p>
 <td><code>nearest</code> (repeat frames) or <code>blend</code> (mix neighbouring frames) when slowed down.</td>
 </tr>
 <tr id="key-boomerang">
-<td><code>boomerang</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-boomerang" title="Verlo en la galería">▶</a></td>
+<td><code>boomerang</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-boomerang" title="See it in the gallery">▶</a></td>
 <td><code>false</code></td>
 <td>Play the stretch forward and then backward, as two placements (the backward one muted, starting with a hard cut). Needs <code>out</code>, <code>duration</code> or <code>source_in</code>+<code>source_out</code>; not with <code>speed_ramp</code>.</td>
 </tr>
@@ -674,7 +703,7 @@ required.</p>
 <td>With <code>boomerang</code>: if the source holds its last frame (a gif's long last delay), shorten both halves so the turnaround doesn't stall.</td>
 </tr>
 <tr id="key-freeze_at">
-<td><code>freeze_at</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-freeze-at" title="Verlo en la galería">▶</a></td>
+<td><code>freeze_at</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-freeze-at" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>Freeze the picture at this second of the clip (counted from its first visible frame, so after <code>in:</code>). Alone, the whole clip shows that frame.</td>
 </tr>
@@ -695,7 +724,7 @@ required.</p>
 </thead>
 <tbody>
 <tr id="key-fade_in">
-<td><code>fade_in</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-fade-in-fade-out" title="Verlo en la galería">▶</a>, <code>fade_out</code></td>
+<td><code>fade_in</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-fade-in-fade-out" title="See it in the gallery">▶</a>, <code>fade_out</code></td>
 <td>Fade length. On video, from/to transparent (so it crossfades with the track below, or black if there is none; linear: halfway through, half of each picture); on audio, from/to silence.</td>
 </tr>
 <tr id="key-fade_in_level">
@@ -730,15 +759,15 @@ required.</p>
 <td>Margins removed from the picture - <code>{top: 0, bottom: 316}</code>: any of <code>top</code>, <code>right</code>, <code>bottom</code>, <code>left</code>, in pixels of the source file - and the rest scaled to fill the frame. Not together with <code>position</code>/<code>size</code>/<code>position_keyframes</code>.</td>
 </tr>
 <tr id="key-position">
-<td><code>position</code> <a class="to-gallery" href="../gallery/index.html#card-clip-position-size" title="Verlo en la galería">▶</a>, <code>size</code></td>
+<td><code>position</code> <a class="to-gallery" href="../gallery/index.html#card-clip-position-size" title="See it in the gallery">▶</a>, <code>size</code></td>
 <td>Picture-in-picture: <code>[x, y]</code> and <code>[w, h]</code> in canvas pixels. The picture may run past the canvas's edges (only what's on it shows), not lie wholly outside it.</td>
 </tr>
 <tr id="key-position_keyframes">
-<td><code>position_keyframes</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-position-keyframes" title="Verlo en la galería">▶</a></td>
+<td><code>position_keyframes</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-position-keyframes" title="See it in the gallery">▶</a></td>
 <td>Animated picture-in-picture: <code>[{at: 0, position: [x, y], size: [w, h]}, ...]</code>, first at <code>0</code>. Each keyframe, like <code>position</code>/<code>size</code>, may run past the canvas's edges - a full-frame card sliding in from above starts at a negative <code>y</code>. Not together with <code>position</code>/<code>size</code>.</td>
 </tr>
 <tr id="key-ken_burns_from">
-<td><code>ken_burns_from</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-ken-burns-from-to" title="Verlo en la galería">▶</a>, <code>ken_burns_to</code></td>
+<td><code>ken_burns_from</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-ken-burns-from-to" title="See it in the gallery">▶</a>, <code>ken_burns_to</code></td>
 <td>Pan and zoom from one rectangle to another over the clip: <code>[x%, y%, w%, h%]</code> of the frame. Both or neither.</td>
 </tr>
 </tbody>
@@ -754,37 +783,37 @@ required.</p>
 </thead>
 <tbody>
 <tr id="key-color_grade">
-<td><code>color_grade</code> <a class="to-gallery" href="../gallery/index.html#card-clip-color-grade" title="Verlo en la galería">▶</a></td>
+<td><code>color_grade</code> <a class="to-gallery" href="../gallery/index.html#card-clip-color-grade" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>Three-way colour grading: any of <code>lift</code> (shadows), <code>gamma</code> (midtones), <code>gain</code> (highlights), each <code>[r, g, b]</code>. Neutral is lift <code>[0,0,0]</code>, gamma and gain <code>[1,1,1]</code>; e.g. <code>{gamma: [1.2, 1.2, 1.2]}</code> brightens the midtones.</td>
 </tr>
 <tr id="key-color_grade_keyframes">
-<td><code>color_grade_keyframes</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-color-grade-keyframes" title="Verlo en la galería">▶</a></td>
+<td><code>color_grade_keyframes</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-color-grade-keyframes" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>A second grade on top of <code>color_grade</code>, animated: <code>[{at: 0, lift: [0, 0, 0]}, {at: 1.5, lift: [0.2, 0.18, 0.06]}]</code>, <code>at</code> in seconds into the clip (the first <code>0</code>, each later than the one before), every keyframe with the same groups; eased linearly from one to the next and held after the last. For a swell of light that rises and falls across clips, give each clip its stretch of it.</td>
 </tr>
 <tr id="key-old_film">
-<td><code>old_film</code> <a class="to-gallery" href="../gallery/index.html#card-clip-old-film" title="Verlo en la galería">▶</a>, <code>film_dust</code>, <code>film_scratches</code>, <code>film_grain</code></td>
+<td><code>old_film</code> <a class="to-gallery" href="../gallery/index.html#card-clip-old-film" title="See it in the gallery">▶</a>, <code>film_dust</code>, <code>film_scratches</code>, <code>film_grain</code></td>
 <td>-</td>
 <td><code>true</code> turns on each "old film" filter (flicker and uneven developing, dust, scratches, grain).</td>
 </tr>
 <tr id="key-film_grain">
-<td><code>film_grain</code> <a class="to-gallery" href="../gallery/index.html#card-clip-film-grain" title="Verlo en la galería">▶</a> as a map</td>
+<td><code>film_grain</code> <a class="to-gallery" href="../gallery/index.html#card-clip-film-grain" title="See it in the gallery">▶</a> as a map</td>
 <td><code>{noise: 12}</code></td>
 <td>Instead of <code>true</code>: grain that changes every frame, <code>noise</code> its strength (default <code>40</code>), with <code>contrast</code> and <code>brightness</code> in percent, <code>100</code> (the default) meaning unchanged. <code>true</code> keeps kdenlive's own settings (<code>40</code>/<code>160</code>/<code>70</code>), which also harden and darken the whole picture.</td>
 </tr>
 <tr id="key-film_dust">
-<td><code>film_dust</code> <a class="to-gallery" href="../gallery/index.html#card-clip-film-dust" title="Verlo en la galería">▶</a> as a map</td>
+<td><code>film_dust</code> <a class="to-gallery" href="../gallery/index.html#card-clip-film-dust" title="See it in the gallery">▶</a> as a map</td>
 <td><code>{style: dots, size: 4, count: 10}</code></td>
 <td>Instead of <code>true</code>: <code>style: svg</code> (the default) draws MLT's dust pictures, <code>size</code> percent of the clip's width across (default <code>2</code>); <code>dots</code> draws small round specks, darker and lighter, at most <code>size</code> pixels in radius (default <code>4</code>), like the dust on an old print. <code>count</code>: at most that many per frame (default <code>10</code>). One style per project: <code>dots</code> makes <code>render</code> run melt on a copy of its data folder without the dust pictures (opened in kdenlive, the project shows them). <code>pictures</code> (with <code>svg</code>): the pictures to pick from instead of MLT's five - theirs by name (<code>dust1</code>, <code>dust2</code> blots, the latter drawn white; <code>dust3</code>-<code>dust5</code> hairs) or <code>.svg</code> files of the project, a repeated one coming up more often; e.g. <code>[dust3, dust4, dust5, assets/speck.svg]</code>, the speck drawn small inside a larger transparent picture. One set per project, also by swapping the data folder. <code>hold</code>: the same specks for that many frames running (default <code>1</code>, new ones every frame).</td>
 </tr>
 <tr id="key-stabilize">
-<td><code>stabilize</code> <a class="to-gallery" href="../gallery/index.html#card-clip-stabilize" title="Verlo en la galería">▶</a></td>
+<td><code>stabilize</code> <a class="to-gallery" href="../gallery/index.html#card-clip-stabilize" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td><code>true</code> smooths out camera shake (single pass).</td>
 </tr>
 <tr id="key-lut">
-<td><code>lut</code> <a class="to-gallery" href="../gallery/index.html#card-clip-lut" title="Verlo en la galería">▶</a></td>
+<td><code>lut</code> <a class="to-gallery" href="../gallery/index.html#card-clip-lut" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>A 3D LUT file applied to the picture, after <code>color_grade</code> - <code>.cube</code>, <code>.3dl</code>, <code>.dat</code> or <code>.m3d</code>, relative to the project file: a look, or a camera's log-to-Rec.709 conversion. Or a LUT's name, without extension (<code>lut: teal-orange</code>): looked up in <code>luts/</code> next to the project file, then in <code>~/.local/share/video-as-code/luts/</code> (<code>$XDG_DATA_HOME</code>) - a pack of looks shared by every project.</td>
 </tr>
@@ -794,12 +823,12 @@ required.</p>
 <td>How the LUT is interpolated between its points: <code>nearest</code>, <code>trilinear</code> or <code>tetrahedral</code>.</td>
 </tr>
 <tr id="key-glsl">
-<td><code>glsl</code> <a class="to-gallery" href="../gallery/index.html#card-clip-glsl-crt" title="Verlo en la galería">▶</a></td>
+<td><code>glsl</code> <a class="to-gallery" href="../gallery/index.html#card-clip-glsl-crt" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>A GLSL effect on the picture, run on the GPU: one of this project's shaders by name (<code>crt</code>, <code>chromatic</code>, <code>wave</code>, <code>glitch</code>, <code>kaleidoscope</code>, <code>vhs</code>) or a <code>.glsl</code> file of your own, relative to the project file; <code>{shader: ..., params: {...}}</code> to set its parameters. See <em><code>glsl:</code> shaders</em> below.</td>
 </tr>
 <tr id="key-focus_rect">
-<td><code>focus_rect</code> <a class="to-gallery" href="../gallery/index.html#card-clip-focus-rect" title="Verlo en la galería">▶</a></td>
+<td><code>focus_rect</code> <a class="to-gallery" href="../gallery/index.html#card-clip-focus-rect" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td><code>[x%, y%, w%, h%]</code> kept sharp while the rest is blurred.</td>
 </tr>
@@ -809,7 +838,7 @@ required.</p>
 <td>Blur radius for <code>focus_rect</code>, percent of the width (<code>0</code>-<code>50</code>).</td>
 </tr>
 <tr id="key-chroma_key">
-<td><code>chroma_key</code> <a class="to-gallery" href="../gallery/index.html#card-clip-chroma-key" title="Verlo en la galería">▶</a></td>
+<td><code>chroma_key</code> <a class="to-gallery" href="../gallery/index.html#card-clip-chroma-key" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>Colour to make transparent (<code>"#00ff00"</code>).</td>
 </tr>
@@ -824,7 +853,7 @@ required.</p>
 <td>How the clip appears: <code>iris</code>, <code>flip</code>, <code>glitch</code>, <code>delaygrab</code> or <code>cairogradient</code>.</td>
 </tr>
 <tr id="key-overlay_text">
-<td><code>overlay_text</code> <a class="to-gallery" href="../gallery/index.html#card-clip-overlay-text" title="Verlo en la galería">▶</a></td>
+<td><code>overlay_text</code> <a class="to-gallery" href="../gallery/index.html#card-clip-overlay-text" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>Text burned onto the clip; may use MLT's keywords (<code>#timecode#</code>, <code>#frame#</code>...).</td>
 </tr>
@@ -848,8 +877,13 @@ required.</p>
 <td><code>[0, 0, 0, 0]</code></td>
 <td>Its background.</td>
 </tr>
+<tr id="key-fx">
+<td><code>fx</code> <a class="to-gallery" href="../gallery/index.html#card-clip-time-fx-vignette-push" title="See it in the gallery">▶</a></td>
+<td>-</td>
+<td>An effect of video-as-code's own, of kind <code>filter</code>, over the clip's length: its name, or <code>{effect: &lt;name&gt;, params: {...}}</code>. <code>vignette-push</code> comes with it: a slow push in with darkened borders (<code>zoom</code> 0.12, <code>dark</code> 0.7); a project's own are <code>effects/&lt;name&gt;.yaml</code> (<a href="effects.html"><code>docs/effects.md</code></a>). Needs <code>video-as-code install-gl-transitions</code>.</td>
+</tr>
 <tr id="key-melt">
-<td><code>melt</code> <a class="to-gallery" href="../gallery/index.html#card-clip-melt" title="Verlo en la galería">▶</a></td>
+<td><code>melt</code> <a class="to-gallery" href="../gallery/index.html#card-clip-melt" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>Any other MLT filter, by its service name: a list of <code>&lt;service&gt;: {&lt;property&gt;: &lt;value&gt;}</code> (see <em><code>melt:</code> and <code>melt/&lt;service&gt;</code></em> below).</td>
 </tr>
@@ -889,9 +923,9 @@ at second 0.</p>
 <td>Total length of the scene, split evenly across its clips.</td>
 </tr>
 <tr id="key-transition">
-<td><code>transition</code> <a class="to-gallery" href="../gallery/index.html#card-transitions-dissolve" title="Verlo en la galería">▶</a></td>
+<td><code>transition</code> <a class="to-gallery" href="../gallery/index.html#card-transitions-dissolve" title="See it in the gallery">▶</a></td>
 <td><code>none</code></td>
-<td>Between consecutive clips: <code>none</code>, <code>dissolve</code>, <code>wipe</code>, <code>affine</code>, <code>iris</code>, <code>flip</code>, <code>glitch</code>, <code>delaygrab</code> or <code>cairogradient</code> - all but <code>none</code>/<code>dissolve</code> need video - <code>gl</code> (one of gl-transitions', below) or any MLT transition as <code>melt/&lt;service&gt;</code> (below).</td>
+<td>Between consecutive clips: <code>none</code>, <code>dissolve</code>, <code>wipe</code>, <code>affine</code>, <code>iris</code>, <code>flip</code>, <code>glitch</code>, <code>delaygrab</code> or <code>cairogradient</code> - all but <code>none</code>/<code>dissolve</code> need video - <code>gl</code> (one of gl-transitions', below), <code>ink_flip</code> (below), an effect as <code>fx/&lt;name&gt;</code> (below) or any MLT transition as <code>melt/&lt;service&gt;</code> (below).</td>
 </tr>
 <tr id="key-transition_duration">
 <td><code>transition_duration</code></td>
@@ -899,7 +933,7 @@ at second 0.</p>
 <td>Length of each transition.</td>
 </tr>
 <tr id="key-luma">
-<td><code>luma</code> <a class="to-gallery" href="../gallery/index.html#card-transitions-wipe" title="Verlo en la galería">▶</a></td>
+<td><code>luma</code> <a class="to-gallery" href="../gallery/index.html#card-transitions-wipe" title="See it in the gallery">▶</a></td>
 <td><code>linear_x</code></td>
 <td>With <code>wipe</code>: its shape - <code>linear_x</code>, <code>linear_y</code>, <code>diagonal</code>, <code>radial</code>, <code>square</code>, <code>clock</code>, <code>spiral</code>, <code>bars_horizontal</code>, <code>bars_vertical</code>, <code>checkerboard</code>, <code>heart</code> or <code>bowtie</code>; or, with openshot-qt installed, one of OpenShot's 412 as <code>openshot/&lt;name&gt;</code> (see the README's <em>OpenShot's transitions</em>).</td>
 </tr>
@@ -914,7 +948,7 @@ at second 0.</p>
 <td>With <code>wipe</code>: the shape's light parts change first instead of its dark ones.</td>
 </tr>
 <tr id="key-style">
-<td><code>style</code> <a class="to-gallery" href="../gallery/index.html#card-transitions-affine-zoom" title="Verlo en la galería">▶</a></td>
+<td><code>style</code> <a class="to-gallery" href="../gallery/index.html#card-transitions-affine-zoom" title="See it in the gallery">▶</a></td>
 <td><code>zoom</code></td>
 <td>With <code>affine</code>: <code>zoom</code> or <code>slide</code>.</td>
 </tr>
@@ -924,7 +958,7 @@ at second 0.</p>
 <td>With <code>melt/&lt;service&gt;</code>: its properties, <code>{&lt;property&gt;: &lt;value&gt;}</code>.</td>
 </tr>
 <tr id="key-gl">
-<td><code>gl</code> <a class="to-gallery" href="../gallery/index.html#card-gl-advancedmosaic" title="Verlo en la galería">▶</a></td>
+<td><code>gl</code> <a class="to-gallery" href="../gallery/index.html#card-gl-advancedmosaic" title="See it in the gallery">▶</a></td>
 <td>-</td>
 <td>With <code>gl</code>: which of gl-transitions' 125 (<code>cube</code>, <code>doorway</code>, <code>ripple</code>...; see <em><code>transition: gl</code></em> below).</td>
 </tr>
@@ -933,12 +967,22 @@ at second 0.</p>
 <td>-</td>
 <td>With <code>gl</code>: its parameters, <code>{&lt;name&gt;: &lt;value&gt;}</code>; the rest keep their defaults.</td>
 </tr>
+<tr id="key-variant">
+<td><code>variant</code> <a class="to-gallery" href="../gallery/index.html#card-gl-ink-flip-door" title="See it in the gallery">▶</a>, <code>seed</code>, <code>direction</code>, <code>ink</code>, <code>perspective</code>, <code>background</code></td>
+<td>see below</td>
+<td>With <code>ink_flip</code> (see <em><code>transition: ink_flip</code></em> below); its <code>transition_duration</code> is <code>2.0</code>.</td>
+</tr>
+<tr id="key-fx_params">
+<td><code>fx_params</code></td>
+<td>-</td>
+<td>With <code>fx/&lt;name&gt;</code>: the effect's parameters, <code>{&lt;name&gt;: &lt;number&gt;}</code>; the rest keep their defaults (see <em><code>transition: fx/&lt;name&gt;</code></em> below). Its <code>transition_duration</code> is the effect's own.</td>
+</tr>
 </tbody>
 </table>
 <p>A scene's clip is a file path (<code>photos/beach.jpg</code>, added to the bin by
 itself), <code>{path: ...}</code>, or <code>{clip: &lt;bin id&gt;}</code>; the two map forms may also
 carry <code>mute</code>, <code>speed</code> (with <code>preserve_pitch</code>), <code>position</code>, <code>size</code>,
-<code>chroma_key</code>, <code>chroma_key_distance</code>, <code>lut</code> (with <code>lut_interp</code>) and <code>melt</code>,
+<code>chroma_key</code>, <code>chroma_key_distance</code>, <code>fx</code>, <code>lut</code> (with <code>lut_interp</code>) and <code>melt</code>,
 as on a timeline clip.</p>
 <h2 id="guides"><code>guides:</code></h2>
 <p>Timeline markers: <code>[{at: 12.5, text: "Chorus", category: 0}, ...]</code>.</p>
@@ -983,7 +1027,7 @@ as on a timeline clip.</p>
 <tr>
 <td><code>type</code></td>
 <td><em>(required)</em></td>
-<td><code>wipe</code>, <code>affine</code>, <code>gl</code> or <code>melt/&lt;service&gt;</code>.</td>
+<td><code>wipe</code>, <code>affine</code>, <code>gl</code>, <code>ink_flip</code>, <code>fx/&lt;name&gt;</code> or <code>melt/&lt;service&gt;</code>.</td>
 </tr>
 <tr id="key-track_a">
 <td><code>track_a</code>, <code>track_b</code></td>
@@ -1024,6 +1068,16 @@ as on a timeline clip.</p>
 <td><code>gl</code>, <code>gl_params</code></td>
 <td>-</td>
 <td>With <code>gl</code>: as on a scene.</td>
+</tr>
+<tr>
+<td><code>fx_params</code></td>
+<td>-</td>
+<td>With <code>type: fx/&lt;name&gt;</code>: as on a scene.</td>
+</tr>
+<tr>
+<td><code>variant</code>, <code>seed</code>, <code>direction</code>, <code>ink</code>, <code>perspective</code>, <code>background</code></td>
+<td>see below</td>
+<td>With <code>type: ink_flip</code> (see <em><code>transition: ink_flip</code></em> below).</td>
 </tr>
 </tbody>
 </table>
@@ -1084,6 +1138,151 @@ an error that says what it takes.</p>
 they're a <code>frei0r.gltransition</code> transition, which kdenlive renders as
 long as its melt finds the plugin (<code>FREI0R_PATH</code>). A machine with no GPU
 renders them on the CPU (Mesa's llvmpipe), more slowly.</p>
+<h2 id="transition-ink_flip"><code>transition: ink_flip</code></h2>
+<p>A photo becomes an illustration of itself in ink, the ink comes apart in
+layers that turn like sheets on a white page, and the next photo is put
+together out of them:</p>
+<pre><code class="language-yaml">scenes:
+  - transition: ink_flip
+    clips: [beach.jpg, forest.jpg, city.jpg]
+</code></pre>
+<p>It runs on the same plugin as <code>transition: gl</code>: build it once with
+<code>video-as-code install-gl-transitions</code>. The two clips are untouched
+outside the transition. It is for pictures (and video), not for sound.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>variant</code></td>
+<td><code>random</code></td>
+<td>The movement: <code>door</code> (swings open and shows its back), <code>turn</code> (turns on its vertical axis), <code>pass</code> (flies off past you), <code>dive</code> (backs off, the next crosses in over it), <code>approach</code> (backs off, the next comes from behind you). <code>random</code> draws one per transition; a list, such as <code>[turn, door]</code>, draws among those.</td>
+</tr>
+<tr id="key-seed">
+<td><code>seed</code></td>
+<td><code>0</code></td>
+<td>Which draw <code>random</code> (or a list) makes: the same seed and clips give the same video. <code>time</code> draws anew on every run; <code>build</code> and <code>render</code> print the number taken, to write here if you like the result.</td>
+</tr>
+<tr id="key-direction">
+<td><code>direction</code></td>
+<td><code>right</code></td>
+<td><code>left</code> mirrors the movement.</td>
+</tr>
+<tr id="key-ink">
+<td><code>ink</code></td>
+<td><code>1.0</code></td>
+<td>How much of the illustration effect, 0 to 1; 0 is the movement alone.</td>
+</tr>
+<tr id="key-perspective">
+<td><code>perspective</code></td>
+<td><code>0.5</code></td>
+<td>How strong the foreshortening is, 0 to 1.</td>
+</tr>
+<tr>
+<td><code>background</code></td>
+<td><code>"#EEEEEE"</code></td>
+<td>The color of the page.</td>
+</tr>
+<tr>
+<td><code>transition_duration</code></td>
+<td><code>2.0</code></td>
+<td>Seconds.</td>
+</tr>
+</tbody>
+</table>
+<p>In a scene with <code>ink_flip</code>, the time <code>pacing</code> gives a picture is the time
+it is <strong>seen whole</strong>: the transitions are added to it rather than taken
+out of it. <code>duration:</code>, as with any transition, is the length of the whole
+scene: the transitions come out of it, so leave at least 2 s for each one
+next to a picture (4 s for one in the middle). Either way a picture is not
+cut short at <code>default_image_duration</code>.</p>
+<p>The same keys work in <code>presets:</code>, in an entry of <code>parts:</code> and, with
+<code>type: ink_flip</code>, in <code>transitions:</code>. See <code>examples/ink-flip/</code>.</p>
+<h2 id="transition-fxname"><code>transition: fx/&lt;name&gt;</code></h2>
+<p>Effects of video-as-code's own, each defined in a YAML file as layers moved,
+masked and blended over time, and compiled to a shader:</p>
+<pre><code class="language-yaml">scenes:
+  - transition: fx/iris-zoom
+    fx_params: {softness: 0.1}
+    clips: [beach.jpg, forest.jpg, city.jpg]
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>What it does</th>
+<th>Parameters</th>
+<th>Duration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>whip-pan</code></td>
+<td>The camera whips to the right, one clip leaving as the next arrives, blurred by the movement.</td>
+<td>-</td>
+<td><code>0.65</code></td>
+</tr>
+<tr>
+<td><code>iris-zoom</code></td>
+<td>The next clip opens in a circle while this one grows.</td>
+<td><code>softness</code> (<code>0.05</code>, 0 to 0.5): the circle's soft edge, of the frame's height.</td>
+<td><code>1.0</code></td>
+</tr>
+<tr id="key-liquid">
+<td><code>liquid</code></td>
+<td>This clip melts into the next, both rippling.</td>
+<td><code>amount</code> (<code>0.08</code>, 0 to 0.5): how far the ripple moves, of the frame's height.</td>
+<td><code>1.0</code></td>
+</tr>
+<tr id="key-breathe">
+<td><code>breathe</code></td>
+<td>This clip swells gently as it fades, and the next one settles into place.</td>
+<td><code>amount</code> (<code>0.07</code>, 0 to 0.3): how much the pictures grow.</td>
+<td><code>0.9</code></td>
+</tr>
+<tr id="key-bloom">
+<td><code>bloom</code></td>
+<td>A dissolve through a soft glow.</td>
+<td><code>glow</code> (<code>0.3</code>, 0 to 1): the brightness added halfway.</td>
+<td><code>1.0</code></td>
+</tr>
+<tr>
+<td><code>shadows-first</code></td>
+<td>The next clip surfaces through its shadows first, then its lights.</td>
+<td><code>softness</code> (<code>0.7</code>, 0 to 1): how many tones arrive at once.</td>
+<td><code>1.2</code></td>
+</tr>
+<tr id="key-drift">
+<td><code>drift</code></td>
+<td>Both clips glide a little to the left while one turns into the other.</td>
+<td><code>distance</code> (<code>0.06</code>, 0 to 0.3): how far, of the frame's width.</td>
+<td><code>0.9</code></td>
+</tr>
+<tr id="key-veil">
+<td><code>veil</code></td>
+<td>A wide, soft diagonal veil uncovers the next clip.</td>
+<td><code>angle</code> (<code>20</code>, -180 to 180): its direction, 0 left to right; <code>softness</code> (<code>0.45</code>, 0 to 1): how wide.</td>
+<td><code>1.1</code></td>
+</tr>
+<tr>
+<td><code>tip-away</code></td>
+<td>This clip leans back and lies down, uncovering the next one as it brightens.</td>
+<td><code>shade</code> (<code>0.3</code>, 0 to 1): how dark the next clip starts.</td>
+<td><code>1.1</code></td>
+</tr>
+</tbody>
+</table>
+<p>A project adds its own in <code>effects/&lt;name&gt;.yaml</code>, next to the YAML; it may not
+take a bundled effect's name. <strong><a href="effects.html"><code>docs/effects.md</code></a></strong> says how to write one. They
+work in <code>scenes:</code>, <code>parts:</code> and, as <code>type: fx/&lt;name&gt;</code>, in <code>transitions:</code>, and
+need the same plugin as <code>transition: gl</code>:
+<code>video-as-code install-gl-transitions</code>, once. The shaders made are kept in
+<code>.effects/</code>, which can be deleted at any time.</p>
 <h2 id="presets-presets_file-and-use"><code>presets:</code>, <code>presets_file:</code> and <code>use:</code></h2>
 <p>Named sets of keys, written once and used wherever a project file has a
 map - a scene, a clip (on a track or in a scene), a bin entry, a
@@ -1183,7 +1382,7 @@ scenes:
 <tr>
 <td><code>transition</code> and its keys</td>
 <td>a <code>parts:</code> entry</td>
-<td>From the part before into this one: <code>dissolve</code>, <code>wipe</code> (with <code>luma</code>, <code>luma_softness</code>, <code>luma_reverse</code>), <code>affine</code> (<code>style</code>), <code>iris</code>, <code>flip</code>, <code>gl</code> (<code>gl</code>, <code>gl_params</code>) or <code>melt/&lt;service&gt;</code> (<code>transition_properties</code>), over <code>transition_duration</code> (default 1). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts.</td>
+<td>From the part before into this one: <code>dissolve</code>, <code>wipe</code> (with <code>luma</code>, <code>luma_softness</code>, <code>luma_reverse</code>), <code>affine</code> (<code>style</code>), <code>iris</code>, <code>flip</code>, <code>gl</code> (<code>gl</code>, <code>gl_params</code>), <code>ink_flip</code> (its keys), <code>fx/&lt;name&gt;</code> (<code>fx_params</code>) or <code>melt/&lt;service&gt;</code> (<code>transition_properties</code>), over <code>transition_duration</code> (default 1, <code>ink_flip</code> 2). The parts overlap by it; none, a cut. glitch, delaygrab and cairogradient (bursts on a clip) don't go between parts.</td>
 </tr>
 </tbody>
 </table>
@@ -1278,7 +1477,7 @@ vec4 effect(vec2 uv) {
 <pre><code class="language-yaml">- {clip: beach, start: 0, duration: 4, glsl: {shader: looks/warm.glsl, params: {amount: 0.1}}}
 </code></pre>
 </main>
-<footer>video-as-code · <a href="https://github.com/juanramirez/video-as-code">GitHub</a> · <a href="https://github.com/juanramirez/video-as-code/blob/HEAD/LICENSE">Licencia MIT</a><br>Generado con video-as-code docs --public el 2026-12-29, con melt 7.36.1: las vistas previas de la galería son renders reales, sobre imágenes generadas.</footer>
+<footer>video-as-code · <a href="https://github.com/juanramirez/video-as-code">GitHub</a> · <a href="https://github.com/juanramirez/video-as-code/blob/HEAD/LICENSE">MIT License</a><br>Built with video-as-code docs --public on 2026-12-31, with melt 7.36.1: the gallery&#x27;s previews are real renders, over generated pictures.</footer>
 <script>
 // a link here to a row opens nothing more, but shows it: scrolled to, below the bar
 if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({block: "center"}); }

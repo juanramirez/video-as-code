@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing effects - video-as-code</title>
+<style>
+:root { color-scheme: light dark; --bg: #fdfdfc; --fg: #1d1f21; --muted: #6b7075; --line: #e2e4e6; --code: #f2f3f4; }
+@media (prefers-color-scheme: dark) { :root { --bg: #16181a; --fg: #e4e6e8; --muted: #9aa0a6; --line: #2c3034; --code: #212427; } }
+/* from one page to another: a cross-fade, the bar staying put (where a
+   browser can't, it just loads the page) */
+@view-transition { navigation: auto; }
+/* the pages wrap among themselves; GitHub stays on the right, centred
+   on however many lines they take */
+nav.site { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 18px; padding: 10px 16px;
+           background: var(--bg); border-bottom: 1px solid var(--line); font: 16px/1.6 system-ui, sans-serif;
+           view-transition-name: site-nav; }
+nav.site .pages { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+nav.site a { color: var(--muted); text-decoration: none; }
+nav.site a[aria-current], nav.site a:hover { color: var(--fg); }
+nav.site .pages > a:first-child { color: var(--fg); font-weight: 600; }  /* the home: the site's name */
+nav.site .out { display: flex; align-items: center; gap: 4px 18px; }
+/* once the pages wrap, the two on the right go one over the other */
+@media (max-width: 999px) { nav.site .out { flex-direction: column; align-items: flex-end; } }
+nav.site a.repo { display: inline-flex; align-items: center; gap: 6px; }
+nav.site .out a { white-space: nowrap; }
+nav.site a.repo svg { width: 1em; height: 1em; fill: currentColor; }
+nav.site .more { display: contents; }
+nav.site button.menu { display: none; }
+/* on a phone the pages fold behind a chevron by the site's name, and
+   open in a menu floating over the page; the bar scrolls away with it */
+@media (max-width: 640px) {
+  nav.site { position: relative; gap: 12px; padding: 8px 16px; }
+  nav.site .pages { align-items: center; gap: 4px; }
+  nav.site .more { display: none; position: absolute; top: calc(100% - 4px); left: 8px; z-index: 3; flex-direction: column;
+                   min-width: 220px; max-width: calc(100% - 16px); padding: 6px 0; background: var(--bg);
+                   border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+  nav.site.open .more { display: flex; }
+  nav.site .more a { padding: 8px 16px; }
+  nav.site button.menu { display: inline-flex; padding: 6px; margin: -6px 0; border: 0; background: none; color: var(--fg);
+                         cursor: pointer; }
+  nav.site button.menu svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2;
+                             transition: transform .15s; }
+  nav.site.open button.menu svg { transform: rotate(180deg); }
+}
+
+:root { --accent: #2a6fdb; }
+@media (prefers-color-scheme: dark) { :root { --accent: #7aa7f0; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, sans-serif; }
+footer a { color: inherit; }
+main { max-width: 960px; margin: 0 auto; padding: 8px 16px 64px; }
+a { color: var(--accent); }
+code { font: 0.9em ui-monospace, monospace; background: var(--code); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+pre code { overflow-wrap: normal; }
+pre { background: var(--code); padding: 12px; border-radius: 6px; overflow-x: auto; }
+pre code { padding: 0; background: none; }
+table { border-collapse: collapse; display: block; overflow-x: auto; margin: 12px 0; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; vertical-align: top; text-align: left; }
+tr:target { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+a.to-gallery { text-decoration: none; font-size: 0.8em; margin-left: 4px; }
+h1, h2, h3 { line-height: 1.25; }
+footer { max-width: 960px; margin: 0 auto; padding: 16px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+</style>
+<style>/* The docs' look, over their own (docs.py): that of juan-ramirez.es, the
+   author's site - its paper and ink, its rust accent, Source Serif 4 for
+   the headings and IBM Plex Sans for the text. Without this file the docs
+   keep their neutral look. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap");
+:root { --bg: #f7f4ee; --fg: #1b1f23; --muted: #5b5f65; --line: #e2dccf; --code: #efe9de; --card: #fbf9f5;
+        --accent: #b14623; --on-accent: #ffffff; }
+/* the site has no dark mode: this one is the same paper, at night */
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1c1a16; --fg: #ece6da; --muted: #a59e91; --line: #36322b; --code: #26231e; --card: #23201b;
+          --accent: #e0835e; --on-accent: #1c1a16; }
+}
+body, nav.site, .tabs button, input { font-family: "IBM Plex Sans", Helvetica, Arial, sans-serif; }
+h1, h2, h3, nav.site .pages > a:first-child { font-family: "Source Serif 4", Georgia, serif; }
+nav.site .pages > a:first-child { font-size: 1.1em; }
+/* the bar, as the site's header: ink, with white on it - the page you're
+   on in white, underlined in the accent, the rest dimmed */
+nav.site { --bg: #1b1f23; --line: #1b1f23; --fg: #ffffff; --muted: rgb(255 255 255 / 0.6);
+           background: var(--bg); color: var(--fg); border-bottom-color: var(--line); box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }
+nav.site a[aria-current] { font-weight: 600; text-decoration: underline; text-decoration-color: #b14623;
+                           text-decoration-thickness: 2px; text-underline-offset: 6px; }
+nav.site .pages > a:first-child { text-decoration: none; }
+@media (prefers-color-scheme: dark) { nav.site { --line: #34322c; } nav.site a[aria-current] { text-decoration-color: #e0835e; } }
+/* the gallery's links to the reference, in the accent too */
+a.to-doc { color: var(--accent); }
+</style>
+</head>
+<body>
+<nav class="site"><span class="pages"><a href="index.html">video-as-code</a><button class="menu" type="button" aria-label="Sections" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.closest('nav').classList.toggle('open'))"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button><span class="more"><a href="making-a-video.html">How to make a video</a><a href="project-yaml.html">Project YAML reference</a><a href="effects.html" aria-current=page>Writing effects</a><a href="reconstructing.html">How to recover a YAML</a><a href="../gallery/index.html">Gallery</a></span></span><span class="out"><a class="author" href="https://juan-ramirez.es/">by Juan Ramírez</a><a class="repo" href="https://github.com/juanramirez/video-as-code"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a></span></nav>
+<main>
+<h1 id="writing-effects">Writing effects</h1>
+<p>An effect is a YAML file that says how layers of pictures are moved, masked and
+blended over time. It's compiled to a shader and drawn on the GPU, so writing
+one needs no GLSL. This page is all that's needed to write one.</p>
+<p>A project's own effects are <code>effects/&lt;name&gt;.yaml</code>, next to its YAML, and are
+used as <code>transition: fx/&lt;name&gt;</code> (see <a href="project-yaml.html"><code>docs/project-yaml.md</code></a>). Some come with
+video-as-code (<a href="#the-ones-that-come-with-it">the list</a>); a project's file may not
+take a bundled name. The plugins are built once with
+<code>video-as-code install-gl-transitions</code>.</p>
+<h2 id="the-work-loop">The work loop</h2>
+<ol>
+<li>Write <code>effects/&lt;name&gt;.yaml</code>.</li>
+<li><code>video-as-code effect check effects/&lt;name&gt;.yaml</code> - mistakes, with their line.</li>
+<li><code>video-as-code effect frames &lt;name&gt; --from a.jpg --to b.jpg</code> - a sheet,
+   <code>&lt;name&gt;.png</code>, of 9 frames at <code>p</code> = 0, 0.125, ... 1. Look at it. It warns when
+   the picture jumps at either end.</li>
+<li><code>video-as-code effect preview &lt;name&gt; --from a.jpg --to b.jpg</code> - the
+   transition alone, <code>&lt;name&gt;.mp4</code>.</li>
+</ol>
+<p>Run <code>frames</code> and <code>preview</code> from the folder that has <code>effects/</code>. Both take
+<code>--param softness=0.2</code> (repeatable) and <code>-o</code>; without <code>--from</code>/<code>--to</code> they use
+two generated pictures.</p>
+<p>When copying an effect from a video, compare its frames with the sheet at the
+same <code>p</code>: first where each picture's edges are, then how fast they move (the
+easing), then softness, blur and colour.</p>
+<h2 id="a-transition">A transition</h2>
+<pre><code class="language-yaml">effect: push-up            # the file's name: a-z, 0-9, _ and -
+kind: transition
+description: The next clip pushes this one up.
+duration: 0.8              # seconds, unless the project says otherwise
+layers:                    # bottom first
+  - source: from
+    transform: {y: &quot;-height * ease.in_out_cubic(p)&quot;}
+  - source: to
+    transform: {y: &quot;height * (1 - ease.in_out_cubic(p))&quot;}
+</code></pre>
+<p>In a transition, <code>p</code> goes from 0 to 1 over it. The first and last frames are always
+exactly the clip leaving and the one arriving, so the layers should reach those
+pictures by themselves, or the video jumps.</p>
+<table>
+<thead>
+<tr>
+<th>Top-level key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>effect</code></td>
+<td><em>(required)</em></td>
+<td>The name: the file's.</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><em>(required)</em></td>
+<td><code>transition</code> (between two clips) or <code>filter</code> (on one).</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>-</td>
+<td>One line, shown in the gallery.</td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td><code>1.0</code></td>
+<td>Seconds.</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>-</td>
+<td>Numbers the project may change: <code>{&lt;name&gt;: {default, min, max}}</code>.</td>
+</tr>
+<tr>
+<td><code>background</code></td>
+<td><code>"#000000"</code></td>
+<td>Under the layers (a filter's is transparent unless written).</td>
+</tr>
+<tr>
+<td><code>motion_blur</code></td>
+<td>-</td>
+<td><code>{shutter: 0..1, samples: 2..64}</code> (32 samples): blurs what moves.</td>
+</tr>
+<tr>
+<td><code>layers</code></td>
+<td></td>
+<td>The pictures drawn, bottom first. Either this or <code>shader</code>.</td>
+</tr>
+<tr>
+<td><code>shader</code></td>
+<td></td>
+<td>Your own GLSL instead (below).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a-filter">A filter</h2>
+<p>On one clip, as <code>fx: &lt;name&gt;</code> on it. Its only picture is <code>source: clip</code>, <code>p</code>
+goes over the clip's length, and nothing is under the layers unless
+<code>background</code> says so.</p>
+<pre><code class="language-yaml">effect: fade-to-blue
+kind: filter
+layers:
+  - source: clip
+    color: {saturation: &quot;1 - p&quot;}
+  - source: &quot;#0000ff&quot;
+    opacity: &quot;0.4 * p&quot;
+</code></pre>
+<p><code>--from</code> gives <code>effect frames</code> and <code>preview</code> the clip to try it on.</p>
+<h2 id="numbers-and-expressions">Numbers and expressions</h2>
+<p>Every number below may be an expression in quotes, computed for each frame:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p</code></td>
+<td>progress, 0 to 1</td>
+</tr>
+<tr>
+<td><code>width</code>, <code>height</code>, <code>diagonal</code></td>
+<td>of the frame, in pixels</td>
+</tr>
+<tr>
+<td><code>pi</code></td>
+<td></td>
+</tr>
+<tr>
+<td>a parameter's name</td>
+<td>its value</td>
+</tr>
+</tbody>
+</table>
+<p>Operators <code>+ - * / %</code> and unary minus. Functions: <code>min</code>, <code>max</code>, <code>abs</code>,
+<code>clamp(x, low, high)</code>, <code>mix(a, b, t)</code>, <code>smoothstep(edge0, edge1, x)</code>, <code>sin</code>,
+<code>cos</code>, <code>sqrt</code>, <code>pow</code>, <code>floor</code>, <code>noise(x, y)</code> and the easings <code>ease.in_X(t)</code>,
+<code>ease.out_X(t)</code>, <code>ease.in_out_X(t)</code>, with X one of <code>sine</code>, <code>quad</code>, <code>cubic</code>,
+<code>expo</code>. There is no <code>**</code>.</p>
+<p>Sizes relative to <code>height</code> or <code>width</code> look the same at every resolution. A
+value that is no number (<code>sqrt(-1)</code>, <code>1 / 0</code>) drops that layer for the frame.</p>
+<h2 id="layers">Layers</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td><code>from</code> (the clip leaving), <code>to</code> (the one arriving), <code>clip</code> (a filter's) or a colour, <code>"#rrggbb"</code>.</td>
+</tr>
+<tr>
+<td><code>transform</code></td>
+<td>Where it is.</td>
+</tr>
+<tr>
+<td><code>edge</code></td>
+<td>What's outside the picture.</td>
+</tr>
+<tr>
+<td><code>displace</code></td>
+<td>Moves its pixels one by one.</td>
+</tr>
+<tr>
+<td><code>color</code></td>
+<td>Its brightness, contrast, saturation.</td>
+</tr>
+<tr>
+<td><code>mask</code></td>
+<td>What of it shows.</td>
+</tr>
+<tr>
+<td><code>opacity</code></td>
+<td>0 to 1.</td>
+</tr>
+<tr>
+<td><code>blend</code></td>
+<td><code>over</code>, <code>add</code>, <code>multiply</code> or <code>screen</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Whatever order they're written in: the picture is sampled (displace and
+transform), then colour, mask, opacity and blend.</p>
+<h3 id="transform-and-edge">transform and edge</h3>
+<p>Positions are in pixels from the frame's centre, <code>x</code> right and <code>y</code> down.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x</code>, <code>y</code></td>
+<td><code>0</code></td>
+<td>Moves it.</td>
+</tr>
+<tr>
+<td><code>scale</code>, <code>scale_x</code>, <code>scale_y</code></td>
+<td><code>1</code></td>
+<td>Sizes it; 0 hides it.</td>
+</tr>
+<tr>
+<td><code>rotate</code></td>
+<td><code>0</code></td>
+<td>Degrees, clockwise.</td>
+</tr>
+<tr>
+<td><code>yaw</code>, <code>pitch</code></td>
+<td><code>0</code></td>
+<td>Degrees, turned in perspective around its vertical or horizontal axis; positive <code>yaw</code> moves the right edge away, positive <code>pitch</code> the top.</td>
+</tr>
+<tr>
+<td><code>anchor</code></td>
+<td><code>[0, 0]</code></td>
+<td>The point it scales and turns around.</td>
+</tr>
+</tbody>
+</table>
+<p><code>edge</code> is <code>transparent</code>, <code>clamp</code> (the border's pixels go on), <code>mirror</code> or
+<code>repeat</code>; <code>clamp</code> for a displaced layer and <code>transparent</code> otherwise.</p>
+<pre><code class="language-yaml">effect: flip-away
+kind: transition
+layers:
+  - source: to
+  - source: from
+    transform: {yaw: &quot;90 * ease.in_sine(p)&quot;, anchor: [&quot;-width / 2&quot;, 0]}
+</code></pre>
+<h3 id="displace">displace</h3>
+<p><code>{map: {noise: {scale, seed}}, amount}</code> moves each pixel up to <code>amount</code> pixels;
+<code>scale</code> is the number of noise cells across the frame's height (4 unless said),
+and <code>seed</code> picks another pattern.</p>
+<p><code>{map: {image: map.png}, amount}</code> takes the movement from a picture stretched
+over the frame: mid grey leaves a pixel where it is, white and black move it
+<code>amount</code> pixels each way (in both x and y).</p>
+<h3 id="color">color</h3>
+<p><code>brightness</code> is added (-1 to 1), <code>contrast</code> scales around grey (1: as it is),
+<code>saturation</code> from grey (0) through itself (1).</p>
+<h3 id="mask">mask</h3>
+<p>One of these, each also with <code>softness</code> (pixels of soft edge, inwards; for
+<code>luma</code>, <code>image</code> and <code>gradient</code> it is in their own 0..1) and <code>invert: true</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Mask</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>circle: {radius, center: [x, y]}</code></td>
+<td>inside the circle</td>
+</tr>
+<tr>
+<td><code>rect: {width, height, x, y}</code></td>
+<td>inside the rectangle</td>
+</tr>
+<tr>
+<td><code>gradient: {angle, position}</code></td>
+<td>up to <code>position</code> (0..1) along <code>angle</code> (0: left to right, 90: top to bottom)</td>
+</tr>
+<tr>
+<td><code>luma: {below}</code></td>
+<td>the layer's own parts as dark as <code>below</code> (0..1)</td>
+</tr>
+<tr>
+<td><code>image: {file, below}</code></td>
+<td>where the picture <code>file</code>, stretched over the frame, is as dark as <code>below</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-yaml">effect: ink-wipe
+kind: transition
+params:
+  softness: {default: 0.1, min: 0, max: 1}
+layers:
+  - source: from
+  - source: to
+    mask: {image: {file: map.png, below: &quot;p * (1 + softness)&quot;, softness: softness}}
+</code></pre>
+<p>An effect reads two images at most. Paths are relative to the effect's YAML.</p>
+<h2 id="motion-blur">Motion blur</h2>
+<p><code>motion_blur: {shutter: 0.6}</code> averages <code>samples</code> positions across <code>shutter</code>
+(0 to 1) of a frame's time. It costs: leave it out of what doesn't move fast.</p>
+<h2 id="your-own-shader">Your own shader</h2>
+<p>When layers aren't enough, <code>shader: name.glsl</code> (a file beside the YAML) replaces
+them, with a gl-transitions function:</p>
+<pre><code class="language-yaml">effect: my-shader
+kind: transition
+duration: 1.2
+shader: my-shader.glsl
+params:
+  turns: {default: 2}
+</code></pre>
+<pre><code class="language-glsl">vec4 transition(vec2 uv) {
+    return mix(getFromColor(uv), getToColor(uv), step(fract(uv.x * turns), progress));
+}
+</code></pre>
+<p>It has <code>getFromColor(uv)</code>, <code>getToColor(uv)</code> (uv from the bottom left),
+<code>progress</code> and <code>ratio</code>, and each parameter as a <code>const float</code>. It must return
+the clips themselves at <code>progress</code> 0 and 1. For a <code>filter</code>: <code>vec4 effect(vec2
+uv)</code>, with <code>getColor(uv)</code>, <code>progress</code>, <code>time</code>, <code>ratio</code> and <code>resolution</code>.</p>
+<h2 id="the-ones-that-come-with-it">The ones that come with it</h2>
+<p>Use them as they are, or copy one's YAML (<code>src/video_as_code/fx_data/&lt;name&gt;.yaml</code>)
+into <code>effects/</code> under another name and change it.</p>
+<table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>Kind</th>
+<th>What it does</th>
+<th>Parameters</th>
+<th>Seconds</th>
+<th>Read it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>whip-pan</code></td>
+<td>transition</td>
+<td>The camera whips to the right.</td>
+<td>-</td>
+<td>0.65</td>
+<td><code>motion_blur</code></td>
+</tr>
+<tr>
+<td><code>iris-zoom</code></td>
+<td>transition</td>
+<td>The next clip opens in a circle while this one grows.</td>
+<td><code>softness</code></td>
+<td>1.0</td>
+<td>a <code>circle</code> mask</td>
+</tr>
+<tr>
+<td><code>liquid</code></td>
+<td>transition</td>
+<td>This clip melts into the next, both rippling.</td>
+<td><code>amount</code></td>
+<td>1.0</td>
+<td><code>displace</code> with noise</td>
+</tr>
+<tr>
+<td><code>breathe</code></td>
+<td>transition</td>
+<td>This clip swells gently as it fades, and the next one settles into place.</td>
+<td><code>amount</code></td>
+<td>0.9</td>
+<td>two layers scaled against each other</td>
+</tr>
+<tr>
+<td><code>bloom</code></td>
+<td>transition</td>
+<td>A dissolve through a soft glow.</td>
+<td><code>glow</code></td>
+<td>1.0</td>
+<td><code>color: {brightness}</code></td>
+</tr>
+<tr>
+<td><code>shadows-first</code></td>
+<td>transition</td>
+<td>The next clip surfaces through its shadows first, then its lights.</td>
+<td><code>softness</code></td>
+<td>1.2</td>
+<td>a <code>luma</code> mask</td>
+</tr>
+<tr>
+<td><code>drift</code></td>
+<td>transition</td>
+<td>Both clips glide a little to the left while one turns into the other.</td>
+<td><code>distance</code></td>
+<td>0.9</td>
+<td><code>edge: mirror</code></td>
+</tr>
+<tr>
+<td><code>veil</code></td>
+<td>transition</td>
+<td>A wide, soft diagonal veil uncovers the next clip.</td>
+<td><code>angle</code>, <code>softness</code></td>
+<td>1.1</td>
+<td>a <code>gradient</code> mask</td>
+</tr>
+<tr>
+<td><code>tip-away</code></td>
+<td>transition</td>
+<td>This clip leans back and lies down, uncovering the next one as it brightens.</td>
+<td><code>shade</code></td>
+<td>1.1</td>
+<td><code>pitch</code> around an <code>anchor</code></td>
+</tr>
+<tr>
+<td><code>vignette-push</code></td>
+<td>filter</td>
+<td>A slow push in, the borders darkened.</td>
+<td><code>zoom</code>, <code>dark</code></td>
+<td>the clip's</td>
+<td>an inverted mask over a colour</td>
+</tr>
+</tbody>
+</table>
+</main>
+<footer>video-as-code · <a href="https://github.com/juanramirez/video-as-code">GitHub</a> · <a href="https://github.com/juanramirez/video-as-code/blob/HEAD/LICENSE">MIT License</a><br>Built with video-as-code docs --public on 2026-12-31, with melt 7.36.1: the gallery&#x27;s previews are real renders, over generated pictures.</footer>
+<script>
+// a link here to a row opens nothing more, but shows it: scrolled to, below the bar
+if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({block: "center"}); }
+</script>
+</body>
+</html>
