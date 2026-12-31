@@ -1,0 +1,14 @@
+effect: drift
+kind: transition
+description: Both clips glide a little to the left while one turns into the other.
+duration: 0.9
+params:
+  distance: {default: 0.06, min: 0, max: 0.3}  # of the frame's width
+layers:
+  - source: from
+    transform: {x: "-distance * width * ease.in_out_sine(p)"}
+    edge: mirror
+  - source: to
+    transform: {x: "distance * width * (1 - ease.in_out_sine(p))"}
+    edge: mirror
+    opacity: "ease.in_out_sine(p)"

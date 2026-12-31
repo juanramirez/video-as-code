@@ -6428,6 +6428,7 @@
          "enum": [
           "fx/bloom",
           "fx/breathe",
+          "fx/drift",
           "fx/iris-zoom",
           "fx/liquid",
           "fx/shadows-first",
@@ -6669,6 +6670,7 @@
          "enum": [
           "fx/bloom",
           "fx/breathe",
+          "fx/drift",
           "fx/iris-zoom",
           "fx/liquid",
           "fx/shadows-first",
@@ -6905,6 +6907,7 @@
            "enum": [
             "fx/bloom",
             "fx/breathe",
+            "fx/drift",
             "fx/iris-zoom",
             "fx/liquid",
             "fx/shadows-first",
