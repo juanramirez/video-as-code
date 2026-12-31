@@ -592,6 +592,14 @@ def _add_melt_service(el: ET.Element, service: MeltService) -> None:
         _prop(el, name, value)
 
 
+def _add_glfilter(ids: _IdCounters, entry: ET.Element, service: MeltService) -> None:
+    """A frei0r.glfilter over the clip. With the entry's `in`/`out` on the
+    filter itself: without them MLT counts from the source's start, over no
+    length, and `progress` stays at 0."""
+    bounds = {"in": entry.get("in"), "out": entry.get("out")}
+    _add_melt_service(ET.SubElement(entry, "filter", {"id": ids.next("filter"), **bounds}), service)
+
+
 def _add_chroma_key_filter(ids: _IdCounters, entry: ET.Element, placement: ResolvedPlacement) -> None:
     """Green/blue-screen compositing via `frei0r.bluescreen0r` - this is
     kdenlive's own mechanism for it (confirmed: kdenlive's UI ships this
@@ -1020,7 +1028,7 @@ def _build_track(
             if placement.lut is not None:
                 _add_lut_filter(ids, entry, placement)
             if placement.glsl_filter is not None:  # (glfilters.py)
-                _add_melt_service(ET.SubElement(entry, "filter", {"id": ids.next("filter")}), placement.glsl_filter)
+                _add_glfilter(ids, entry, placement.glsl_filter)
             if placement.stabilize:
                 _add_deshake_filter(ids, entry)
         if placement.mute:
