@@ -1,0 +1,12 @@
+effect: breathe
+kind: transition
+description: This clip swells gently as it fades, and the next one settles into place.
+duration: 0.9
+params:
+  amount: {default: 0.07, min: 0, max: 0.3}  # how much the pictures grow
+layers:
+  - source: to
+    transform: {scale: "1 + amount * (1 - ease.out_cubic(p))"}
+  - source: from
+    transform: {scale: "1 + amount * ease.in_cubic(p)"}
+    opacity: "1 - ease.in_out_sine(p)"

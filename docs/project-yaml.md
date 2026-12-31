@@ -467,6 +467,7 @@ scenes:
 | `whip-pan` | The camera whips to the right, one clip leaving as the next arrives, blurred by the movement. | - | `0.65` |
 | `iris-zoom` | The next clip opens in a circle while this one grows. | `softness` (`0.05`, 0 to 0.5): the circle's soft edge, of the frame's height. | `1.0` |
 | `liquid` | This clip melts into the next, both rippling. | `amount` (`0.08`, 0 to 0.5): how far the ripple moves, of the frame's height. | `1.0` |
+| `breathe` | This clip swells gently as it fades, and the next one settles into place. | `amount` (`0.07`, 0 to 0.3): how much the pictures grow. | `0.9` |
 
 A project adds its own in `effects/<name>.yaml`, next to the YAML; it may not
 take a bundled effect's name. **`docs/effects.md`** says how to write one. They

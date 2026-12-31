@@ -217,4 +217,5 @@ into `effects/` under another name and change it.
 | `whip-pan` | transition | The camera whips to the right. | - | 0.65 | `motion_blur` |
 | `iris-zoom` | transition | The next clip opens in a circle while this one grows. | `softness` | 1.0 | a `circle` mask |
 | `liquid` | transition | This clip melts into the next, both rippling. | `amount` | 1.0 | `displace` with noise |
+| `breathe` | transition | This clip swells gently as it fades, and the next one settles into place. | `amount` | 0.9 | two layers scaled against each other |
 | `vignette-push` | filter | A slow push in, the borders darkened. | `zoom`, `dark` | the clip's | an inverted mask over a colour |

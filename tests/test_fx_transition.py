@@ -18,7 +18,7 @@ from test_inkflip import _frames, _project, pictures  # noqa: F401
 
 np = pytest.importorskip("numpy")
 
-BUNDLED = ("iris-zoom", "liquid", "whip-pan")
+BUNDLED = ("breathe", "iris-zoom", "liquid", "whip-pan")
 FILTERS = ("vignette-push",)
 MINE = ('effect: mine\nkind: transition\nparams:\n  d: {default: 1, min: 0, max: 2}\n'
         'layers:\n  - source: from\n  - source: to\n    transform: {x: "width * (1 - p) * d"}\n')

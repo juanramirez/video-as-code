@@ -6426,6 +6426,7 @@
        "anyOf": [
         {
          "enum": [
+          "fx/breathe",
           "fx/iris-zoom",
           "fx/liquid",
           "fx/vignette-push",
@@ -6664,6 +6665,7 @@
        "anyOf": [
         {
          "enum": [
+          "fx/breathe",
           "fx/iris-zoom",
           "fx/liquid",
           "fx/vignette-push",
@@ -6897,6 +6899,7 @@
          "anyOf": [
           {
            "enum": [
+            "fx/breathe",
             "fx/iris-zoom",
             "fx/liquid",
             "fx/vignette-push",
