@@ -1,0 +1,12 @@
+effect: vignette-push
+kind: filter
+description: A slow push in, the borders darkened.
+params:
+  zoom: {default: 0.12, min: 0, max: 1}  # how much the picture grows over the clip
+  dark: {default: 0.7, min: 0, max: 1}   # how dark the corners get
+layers:
+  - source: clip
+    transform: {scale: "1 + zoom * p"}
+  - source: "#000000"
+    mask: {circle: {radius: "diagonal / 2", softness: "diagonal / 3", invert: true}}
+    opacity: dark

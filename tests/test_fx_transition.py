@@ -19,6 +19,7 @@ from test_inkflip import _frames, _project, pictures  # noqa: F401
 np = pytest.importorskip("numpy")
 
 BUNDLED = ("iris-zoom", "liquid", "whip-pan")
+FILTERS = ("vignette-push",)
 MINE = ('effect: mine\nkind: transition\nparams:\n  d: {default: 1, min: 0, max: 2}\n'
         'layers:\n  - source: from\n  - source: to\n    transform: {x: "width * (1 - p) * d"}\n')
 
@@ -38,7 +39,7 @@ def _shaders(xml: str) -> list[str]:
 
 
 def test_the_bundled_ones_are_there():
-    assert definition.bundled() == BUNDLED
+    assert definition.bundled() == tuple(sorted(BUNDLED + FILTERS))
     for name in BUNDLED:
         errors: list[str] = []
         effect = definition.load(definition.DATA_DIR / f"{name}.yaml", errors)
@@ -158,7 +159,7 @@ def test_without_the_plugin(no_plugin, tmp_path: Path, pictures):
 
 def test_the_gallery_has_a_card_each(plugin):
     entries = gallery.fx_entries()
-    assert [e.name for e in entries] == [f"fx/{name}" for name in BUNDLED]
+    assert [e.name for e in entries] == [f"fx/{name}" for name in BUNDLED[:2]] + ["fx: vignette-push", "fx/whip-pan"]
     assert all(e.description for e in entries)
 
 

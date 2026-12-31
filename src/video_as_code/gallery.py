@@ -316,7 +316,10 @@ def fx_entries() -> tuple[Entry, ...]:
     out = []
     for name in definition.bundled():
         effect = definition.load(definition.DATA_DIR / f"{name}.yaml", [])
-        entry = _scene(f"fx/{name}", f"transition: fx/{name}", section="gl", seconds=effect.duration)
+        if effect.kind == "filter":
+            entry = replace(_clip(f"fx: {name}", f"fx: {name}", source="video"), section="clip_time")
+        else:
+            entry = _scene(f"fx/{name}", f"transition: fx/{name}", section="gl", seconds=effect.duration)
         out.append(replace(entry, description=effect.description))
     return tuple(out)
 

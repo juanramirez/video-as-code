@@ -477,6 +477,8 @@ class ClipPlacementSpec:
     # `glsl:` - a GLSL effect on the picture (glfilters.py), as written:
     # resolved (a .glsl file against the project's folder) by schema.py
     glsl: Any = None
+    # `fx:` - an effect of kind filter (fx/), as written: a name, or {effect, params}
+    fx: Any = None
     # `melt:` - any MLT filter by service name, after the clip's own
     # (see meltpass.py)
     melt_filters: tuple["MeltService", ...] = ()
@@ -688,6 +690,7 @@ class ResolvedPlacement:
     lut: Optional[str] = None  # absolute - see ClipPlacementSpec
     lut_interp: str = "tetrahedral"
     glsl_filter: Optional["MeltService"] = None  # see ClipPlacementSpec.glsl
+    fx_filter: Optional["MeltService"] = None  # see ClipPlacementSpec.fx
     melt_filters: tuple["MeltService", ...] = ()  # see ClipPlacementSpec
 
     @property

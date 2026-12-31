@@ -283,6 +283,7 @@ required.
 | `overlay_font_size` | `48` | Its size. |
 | `overlay_color` | `[255, 255, 255, 255]` | Its colour. |
 | `overlay_background` | `[0, 0, 0, 0]` | Its background. |
+| `fx` | - | An effect of video-as-code's own, of kind `filter`, over the clip's length: its name, or `{effect: <name>, params: {...}}`. `vignette-push` comes with it: a slow push in with darkened borders (`zoom` 0.12, `dark` 0.7); a project's own are `effects/<name>.yaml` (`docs/effects.md`). Needs `video-as-code install-gl-transitions`. |
 | `melt` | - | Any other MLT filter, by its service name: a list of `<service>: {<property>: <value>}` (see *`melt:` and `melt/<service>`* below). |
 
 ## `scenes:`
@@ -312,7 +313,7 @@ at second 0.
 A scene's clip is a file path (`photos/beach.jpg`, added to the bin by
 itself), `{path: ...}`, or `{clip: <bin id>}`; the two map forms may also
 carry `mute`, `speed` (with `preserve_pitch`), `position`, `size`,
-`chroma_key`, `chroma_key_distance`, `lut` (with `lut_interp`) and `melt`,
+`chroma_key`, `chroma_key_distance`, `fx`, `lut` (with `lut_interp`) and `melt`,
 as on a timeline clip.
 
 ## `guides:`

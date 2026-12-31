@@ -279,6 +279,8 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
             else:
                 extras["chroma_key_distance"] = chroma_key_distance
 
+        if raw.get("fx") is not None:
+            extras["fx"] = raw.get("fx")
         if raw.get("glsl") is not None:
             extras["glsl"] = raw.get("glsl")
         if raw.get("lut") is not None:
@@ -465,6 +467,7 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
                 lut=extras.get("lut"),
                 lut_interp=extras.get("lut_interp", "tetrahedral"),
                 glsl=extras.get("glsl"),
+                fx=extras.get("fx"),
                 melt_filters=extras.get("melt_filters", ()),
             )
             if transition in BURST_TRANSITIONS:

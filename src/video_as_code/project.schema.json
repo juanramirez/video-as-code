@@ -1940,6 +1940,53 @@
      "description": "A GLSL effect on the picture, run on the GPU: one of this project's shaders by name (`crt`, `chromatic`, `wave`, `glitch`, `kaleidoscope`, `vhs`) or a `.glsl` file of your own, relative to the project file; `{shader: ..., params: {...}}` to set its parameters. See *`glsl:` shaders* below.",
      "markdownDescription": "A GLSL effect on the picture, run on the GPU: one of this project's shaders by name (`crt`, `chromatic`, `wave`, `glitch`, `kaleidoscope`, `vhs`) or a `.glsl` file of your own, relative to the project file; `{shader: ..., params: {...}}` to set its parameters. See *`glsl:` shaders* below."
     },
+    "fx": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "enum": [
+          "vignette-push"
+         ]
+        },
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9_-]+$"
+        }
+       ]
+      },
+      {
+       "type": "object",
+       "properties": {
+        "effect": {
+         "anyOf": [
+          {
+           "enum": [
+            "vignette-push"
+           ]
+          },
+          {
+           "type": "string",
+           "pattern": "^[a-z0-9_-]+$"
+          }
+         ]
+        },
+        "params": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "number"
+         }
+        }
+       },
+       "required": [
+        "effect"
+       ],
+       "additionalProperties": false
+      }
+     ],
+     "description": "An effect of video-as-code's own, of kind `filter`, over the clip's length: its name, or `{effect: <name>, params: {...}}`. `vignette-push` comes with it: a slow push in with darkened borders (`zoom` 0.12, `dark` 0.7); a project's own are `effects/<name>.yaml` (`docs/effects.md`). Needs `video-as-code install-gl-transitions`.",
+     "markdownDescription": "An effect of video-as-code's own, of kind `filter`, over the clip's length: its name, or `{effect: <name>, params: {...}}`. `vignette-push` comes with it: a slow push in with darkened borders (`zoom` 0.12, `dark` 0.7); a project's own are `effects/<name>.yaml` (`docs/effects.md`). Needs `video-as-code install-gl-transitions`."
+    },
     "focus_rect": {
      "type": "array",
      "items": {
@@ -6219,6 +6266,53 @@
        "description": "A GLSL effect on the picture, run on the GPU: one of this project's shaders by name (`crt`, `chromatic`, `wave`, `glitch`, `kaleidoscope`, `vhs`) or a `.glsl` file of your own, relative to the project file; `{shader: ..., params: {...}}` to set its parameters. See *`glsl:` shaders* below.",
        "markdownDescription": "A GLSL effect on the picture, run on the GPU: one of this project's shaders by name (`crt`, `chromatic`, `wave`, `glitch`, `kaleidoscope`, `vhs`) or a `.glsl` file of your own, relative to the project file; `{shader: ..., params: {...}}` to set its parameters. See *`glsl:` shaders* below."
       },
+      "fx": {
+       "anyOf": [
+        {
+         "anyOf": [
+          {
+           "enum": [
+            "vignette-push"
+           ]
+          },
+          {
+           "type": "string",
+           "pattern": "^[a-z0-9_-]+$"
+          }
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "effect": {
+           "anyOf": [
+            {
+             "enum": [
+              "vignette-push"
+             ]
+            },
+            {
+             "type": "string",
+             "pattern": "^[a-z0-9_-]+$"
+            }
+           ]
+          },
+          "params": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "number"
+           }
+          }
+         },
+         "required": [
+          "effect"
+         ],
+         "additionalProperties": false
+        }
+       ],
+       "description": "An effect of video-as-code's own, of kind `filter`, over the clip's length: its name, or `{effect: <name>, params: {...}}`. `vignette-push` comes with it: a slow push in with darkened borders (`zoom` 0.12, `dark` 0.7); a project's own are `effects/<name>.yaml` (`docs/effects.md`). Needs `video-as-code install-gl-transitions`.",
+       "markdownDescription": "An effect of video-as-code's own, of kind `filter`, over the clip's length: its name, or `{effect: <name>, params: {...}}`. `vignette-push` comes with it: a slow push in with darkened borders (`zoom` 0.12, `dark` 0.7); a project's own are `effects/<name>.yaml` (`docs/effects.md`). Needs `video-as-code install-gl-transitions`."
+      },
       "lut": {
        "allOf": [
         {
@@ -6334,6 +6428,7 @@
          "enum": [
           "fx/iris-zoom",
           "fx/liquid",
+          "fx/vignette-push",
           "fx/whip-pan"
          ]
         },
@@ -6571,6 +6666,7 @@
          "enum": [
           "fx/iris-zoom",
           "fx/liquid",
+          "fx/vignette-push",
           "fx/whip-pan"
          ]
         },
@@ -6803,6 +6899,7 @@
            "enum": [
             "fx/iris-zoom",
             "fx/liquid",
+            "fx/vignette-push",
             "fx/whip-pan"
            ]
           },

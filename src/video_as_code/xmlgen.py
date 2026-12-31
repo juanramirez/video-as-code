@@ -1029,6 +1029,8 @@ def _build_track(
                 _add_lut_filter(ids, entry, placement)
             if placement.glsl_filter is not None:  # (glfilters.py)
                 _add_glfilter(ids, entry, placement.glsl_filter)
+            if placement.fx_filter is not None:  # (fx/: after glsl:, on its result)
+                _add_glfilter(ids, entry, placement.fx_filter)
             if placement.stabilize:
                 _add_deshake_filter(ids, entry)
         if placement.mute:

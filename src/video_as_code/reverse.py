@@ -498,6 +498,10 @@ class Importer:
         if service == "volume" and kid == "mute":
             return {"mute": True}
         if service == glfilters.SERVICE and props.get("shader") and (f_in, f_out) == (entry_in, entry_out):
+            effect = fx.from_properties(props)
+            if effect is not None:
+                name, params = effect
+                return {"fx": {"effect": name, "params": params} if params else name}
             glsl = glfilters.from_properties(props)
             if glsl is not None:
                 return {"glsl": glsl}

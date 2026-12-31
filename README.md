@@ -729,7 +729,7 @@ scenes:
     clips: [beach.jpg, forest.jpg, city.jpg]
 ```
 
-A project's own go in `effects/<name>.yaml` (`docs/effects.md` says how to
+On a single clip, `fx: vignette-push`. A project's own go in `effects/<name>.yaml` (`docs/effects.md` says how to
 write one; `video-as-code effect frames <name>` shows it). Needs
 `video-as-code install-gl-transitions`, once - and again after updating
 video-as-code when a plugin has changed: validation says so (`gl`, `glsl:`

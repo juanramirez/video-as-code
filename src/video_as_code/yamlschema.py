@@ -132,6 +132,12 @@ MELT_NAME = {"type": "string", "pattern": f"^{re.escape(MELT_PREFIX)}."}
 FX_NAME = {"anyOf": [{"enum": [fx.PREFIX + name for name in definition.bundled()]},
                      {"type": "string", "pattern": f"^{fx.PREFIX}[a-z0-9_-]+$"}]}
 FX_PARAMS = {"type": "object", "additionalProperties": {"type": "number"}}
+# a clip's `fx:` - an effect of kind filter, by name
+_FILTER_NAME = {"anyOf": [{"enum": [n for n in definition.bundled()
+                                    if definition.load(definition.DATA_DIR / f"{n}.yaml", []).kind == "filter"]},
+                          {"type": "string", "pattern": "^[a-z0-9_-]+$"}]}
+CLIP_FX = {"anyOf": [_FILTER_NAME, {"type": "object", "properties": {"effect": _FILTER_NAME, "params": FX_PARAMS},
+                                    "required": ["effect"], "additionalProperties": False}]}
 
 
 def _ref(name: str) -> dict:
@@ -411,6 +417,7 @@ def build(reference: str) -> dict:
         "lut": _ref("lut"),
         "lut_interp": _enum(LUT_INTERPS),
         "glsl": _ref("glsl"),
+        "fx": CLIP_FX,
         "focus_rect": QUAD,
         "focus_blur": _number(0, 50),
         "chroma_key": STRING,
@@ -440,7 +447,7 @@ def build(reference: str) -> dict:
     scene_clip_docs = {**clip_docs, "clip": "A bin entry, by its `id`.",
                        "path": "A file (relative to the YAML, or absolute), added to the bin by itself."}
     scene_clip_keys = ("mute", "speed", "preserve_pitch", "position", "size", "chroma_key", "chroma_key_distance",
-                       "glsl", "lut", "lut_interp", "melt")
+                       "glsl", "fx", "lut", "lut_interp", "melt")
     clip_props = definitions["clip"]["properties"]
     definitions["sceneClip"] = {"anyOf": [
         STRING,

@@ -29,7 +29,7 @@ from . import probe, risetitle, sources_lock, titles
 from . import upscale as upscale_mod
 from .errors import ValidationErrors
 from .i18n import msg
-from . import glfilters, meltpass, transitions
+from . import fx, glfilters, meltpass, transitions
 from . import openshot_effects as openshot_mod
 from . import presets as presets_mod
 from .models import (
@@ -335,6 +335,19 @@ def _add_cover(doc: ProjectDoc) -> None:
     frame = 1 / resolve_fps(doc.project.fps).fps
     placement = ClipPlacementSpec(clip=COVER_ID, start=0.0, duration=frame)
     doc.tracks.append(TrackSpec(type="video", name="project cover", clips=[placement]))
+
+
+def _fx_filter(raw: Any, ctx: str, doc, duration: float, errors: list[str]):
+    """`fx:` - its frei0r.glfilter, the effect lasting as long as the clip."""
+    name, params = raw, None
+    if isinstance(raw, dict):
+        unknown = set(raw) - {"effect", "params"}
+        name, params = raw.get("effect"), raw.get("params")
+    if not isinstance(raw, (str, dict)) or not isinstance(name, str) or (isinstance(raw, dict) and unknown):
+        errors.append(msg("validation.fx_clip_invalid", ctx=ctx, value=raw))
+        return None
+    return fx.service(name, params, kind="filter", base=doc.source_path.parent, width=doc.project.width,
+                      height=doc.project.height, fps=doc.project.fps, duration=duration, ctx=ctx, errors=errors)
 
 
 def _parse_cover(raw, errors: list[str]) -> Optional[dict]:
@@ -1549,6 +1562,7 @@ def _parse_clip_placement(item: Any, track_idx: int, clip_idx: int, errors: list
         lut=_parse_lut(item.get("lut"), ctx, errors),
         lut_interp=_parse_lut_interp(item.get("lut_interp", "tetrahedral"), ctx, errors),
         glsl=item.get("glsl"),
+        fx=item.get("fx"),
         melt_filters=meltpass.parse_filters(item.get("melt"), ctx, errors),
     )
 
@@ -2166,6 +2180,8 @@ def validate_and_resolve(doc: ProjectDoc) -> ResolvedProject:
                     lut=_lut_file(placement.lut, doc.source_path.parent, ctx, errors),
                     lut_interp=placement.lut_interp,
                     glsl_filter=None if placement.glsl is None else glfilters.parse(placement.glsl, ctx, doc.source_path.parent, errors),
+                    fx_filter=None if placement.fx is None else _fx_filter(
+                        placement.fx, ctx, doc, fps.frames_to_seconds(max(out_frame, in_frame) - in_frame + 1), errors),
                     melt_filters=placement.melt_filters,
                 )
             )

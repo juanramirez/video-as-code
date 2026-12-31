@@ -47,7 +47,7 @@ LINEAR = 1  # libopenshot's interpolation: 0 bezier, 1 linear, 2 constant
 _CARRIED = {"bin_clip", "start_frame", "in_frame", "out_frame", "fade_in_frames", "fade_out_frames",
             "fade_in_level", "fade_out_level", "gain", "mute"}
 # the YAML's name for a field, where it isn't the field's own
-_YAML_NAME = {"glsl_filter": "glsl", "melt_filters": "melt", "freeze_at_frame": "freeze_at", "rect": "position/size",
+_YAML_NAME = {"glsl_filter": "glsl", "fx_filter": "fx", "melt_filters": "melt", "freeze_at_frame": "freeze_at", "rect": "position/size",
               "position_keyframes": "position (keyframes)", "speed_ramp_source_offset_s": "speed_ramp",
               "color_grade_keyframes": "color_grade (keyframes)"}
 _KINDS = {"video", "audio", "image"}

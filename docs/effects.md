@@ -6,8 +6,8 @@ one needs no GLSL. This page is all that's needed to write one.
 
 A project's own effects are `effects/<name>.yaml`, next to its YAML, and are
 used as `transition: fx/<name>` (see `docs/project-yaml.md`). `whip-pan`,
-`iris-zoom` and `liquid` come with video-as-code; a project's file may not take
-a bundled name. The plugins are built once with
+`iris-zoom`, `liquid` and the filter `vignette-push` come with video-as-code; a
+project's file may not take a bundled name. The plugins are built once with
 `video-as-code install-gl-transitions`.
 
 ## The work loop
@@ -42,7 +42,7 @@ layers:                    # bottom first
     transform: {y: "height * (1 - ease.in_out_cubic(p))"}
 ```
 
-`p` goes from 0 to 1 over the transition. The first and last frames are always
+In a transition, `p` goes from 0 to 1 over it. The first and last frames are always
 exactly the clip leaving and the one arriving, so the layers should reach those
 pictures by themselves, or the video jumps.
 
@@ -57,6 +57,24 @@ pictures by themselves, or the video jumps.
 | `motion_blur` | - | `{shutter: 0..1, samples: 2..64}` (32 samples): blurs what moves. |
 | `layers` | | The pictures drawn, bottom first. Either this or `shader`. |
 | `shader` | | Your own GLSL instead (below). |
+
+## A filter
+
+On one clip, as `fx: <name>` on it. Its only picture is `source: clip`, `p`
+goes over the clip's length, and nothing is under the layers unless
+`background` says so.
+
+```yaml
+effect: fade-to-blue
+kind: filter
+layers:
+  - source: clip
+    color: {saturation: "1 - p"}
+  - source: "#0000ff"
+    opacity: "0.4 * p"
+```
+
+`--from` gives `effect frames` and `preview` the clip to try it on.
 
 ## Numbers and expressions
 
