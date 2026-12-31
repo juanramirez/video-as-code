@@ -471,6 +471,7 @@ scenes:
 | `bloom` | A dissolve through a soft glow. | `glow` (`0.3`, 0 to 1): the brightness added halfway. | `1.0` |
 | `shadows-first` | The next clip surfaces through its shadows first, then its lights. | `softness` (`0.7`, 0 to 1): how many tones arrive at once. | `1.2` |
 | `drift` | Both clips glide a little to the left while one turns into the other. | `distance` (`0.06`, 0 to 0.3): how far, of the frame's width. | `0.9` |
+| `veil` | A wide, soft diagonal veil uncovers the next clip. | `angle` (`20`, -180 to 180): its direction, 0 left to right; `softness` (`0.45`, 0 to 1): how wide. | `1.1` |
 
 A project adds its own in `effects/<name>.yaml`, next to the YAML; it may not
 take a bundled effect's name. **`docs/effects.md`** says how to write one. They

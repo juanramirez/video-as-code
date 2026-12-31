@@ -221,4 +221,5 @@ into `effects/` under another name and change it.
 | `bloom` | transition | A dissolve through a soft glow. | `glow` | 1.0 | `color: {brightness}` |
 | `shadows-first` | transition | The next clip surfaces through its shadows first, then its lights. | `softness` | 1.2 | a `luma` mask |
 | `drift` | transition | Both clips glide a little to the left while one turns into the other. | `distance` | 0.9 | `edge: mirror` |
+| `veil` | transition | A wide, soft diagonal veil uncovers the next clip. | `angle`, `softness` | 1.1 | a `gradient` mask |
 | `vignette-push` | filter | A slow push in, the borders darkened. | `zoom`, `dark` | the clip's | an inverted mask over a colour |
