@@ -5,9 +5,9 @@ blended over time. It's compiled to a shader and drawn on the GPU, so writing
 one needs no GLSL. This page is all that's needed to write one.
 
 A project's own effects are `effects/<name>.yaml`, next to its YAML, and are
-used as `transition: fx/<name>` (see `docs/project-yaml.md`). `whip-pan`,
-`iris-zoom`, `liquid` and the filter `vignette-push` come with video-as-code; a
-project's file may not take a bundled name. The plugins are built once with
+used as `transition: fx/<name>` (see `docs/project-yaml.md`). Some come with
+video-as-code ([the list](#the-ones-that-come-with-it)); a project's file may not
+take a bundled name. The plugins are built once with
 `video-as-code install-gl-transitions`.
 
 ## The work loop

@@ -725,7 +725,7 @@ blended over time, with no shader to write:
 
 ```yaml
 scenes:
-  - transition: fx/whip-pan        # or fx/iris-zoom, fx/liquid
+  - transition: fx/whip-pan        # or fx/breathe, fx/veil, fx/drift... (docs/effects.md lists them)
     clips: [beach.jpg, forest.jpg, city.jpg]
 ```
 
