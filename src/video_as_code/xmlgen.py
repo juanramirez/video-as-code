@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Optional
 
-from . import lumas
+from . import glfilters, lumas
 from .ids import deterministic_document_id, deterministic_uuid
 from .models import MeltService, ResolvedAffineTransition, ResolvedBinClip, ResolvedPlacement, ResolvedProject, ResolvedTrack
 
@@ -1036,7 +1036,10 @@ def _build_track(
         if placement.gain is not None:
             _add_gain_filter(ids, entry, placement.gain)
         for service in placement.melt_filters:
-            _add_melt_service(ET.SubElement(entry, "filter", {"id": ids.next("filter")}), service)
+            if service.service == glfilters.SERVICE:
+                _add_glfilter(ids, entry, service)
+            else:
+                _add_melt_service(ET.SubElement(entry, "filter", {"id": ids.next("filter")}), service)
         cursor = placement.start_frame + placement.length_frames
 
     root.append(playlist_main)

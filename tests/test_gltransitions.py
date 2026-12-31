@@ -290,13 +290,17 @@ def test_glsl_own_shader_in_a_folder_melt_would_read_as_keyframes(plugin, tmp_pa
     assert splitrender.segment_key(root, tmp_path, []) != before  # the shader is one of the files it reads
 
 
-@pytest.mark.parametrize("source", ["still", "video, trimmed"])
+@pytest.mark.parametrize("source", ["still", "video, trimmed", "still, as melt:"])
 def test_glsl_progress_and_time_run_over_the_clip(plugin, tmp_path: Path, source):
     (tmp_path / "p.glsl").write_text("vec4 effect(vec2 uv) { return vec4(progress, time / 4.0, 0.0, 1.0); }\n", encoding="utf-8")
-    still = source == "still"
+    still = source.startswith("still")
     clip = tmp_path / ("grey.png" if still else "grey.mp4")
     length = ["-frames:v", "1"] if still else ["-t", "8", "-pix_fmt", "yuv420p"]
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=gray:s=320x240:r=25", *length, str(clip)], check=True)
+    keys = "glsl: p.glsl"
+    if source.endswith("melt:"):
+        shader = tmp_path / "p.glsl"
+        keys = f'melt: [{{frei0r.glfilter: {{shader: "{shader}", progress: "0=0;-1=1", uniforms: ""}}}}]'
     path = tmp_path / "project.yaml"
     path.write_text(f"""project: {{id: p1, title: T, fps: 25, width: 320, height: 240}}
 bin:
@@ -305,7 +309,7 @@ timeline:
   tracks:
     - type: video
       clips:
-        - {{clip: a, start: 1, duration: 2, glsl: p.glsl{"" if still else ", in: 3"}}}
+        - {{clip: a, start: 1, duration: 2, {keys}{"" if still else ", in: 3"}}}
 """, encoding="utf-8")
     out = _render(path, tmp_path)
     for seconds, progress, time in ((1.0, 0.0, 0.0), (2.0, 0.51, 1.0), (2.96, 1.0, 1.96)):
