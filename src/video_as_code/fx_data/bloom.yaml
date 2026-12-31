@@ -1,0 +1,12 @@
+effect: bloom
+kind: transition
+description: A dissolve through a soft glow.
+duration: 1.0
+params:
+  glow: {default: 0.3, min: 0, max: 1}  # the brightness added halfway
+layers:
+  - source: from
+    color: {brightness: "glow * ease.in_out_sine(p)"}
+  - source: to
+    color: {brightness: "glow * (1 - ease.in_out_sine(p))"}
+    opacity: "ease.in_out_sine(p)"

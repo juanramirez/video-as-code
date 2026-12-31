@@ -6426,6 +6426,7 @@
        "anyOf": [
         {
          "enum": [
+          "fx/bloom",
           "fx/breathe",
           "fx/iris-zoom",
           "fx/liquid",
@@ -6665,6 +6666,7 @@
        "anyOf": [
         {
          "enum": [
+          "fx/bloom",
           "fx/breathe",
           "fx/iris-zoom",
           "fx/liquid",
@@ -6899,6 +6901,7 @@
          "anyOf": [
           {
            "enum": [
+            "fx/bloom",
             "fx/breathe",
             "fx/iris-zoom",
             "fx/liquid",
