@@ -1235,6 +1235,39 @@ def cmd_docs(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_effect(args: argparse.Namespace) -> int:
+    from .fx import tools
+
+    if args.action == "check":
+        name, errors = tools.check(Path(args.file))
+        if name is None:
+            print("\n".join(errors), file=sys.stderr)
+            return 1
+        print(msg("effect.ok", name=name))
+        return 0
+    params: dict[str, float] = {}
+    for item in args.param:
+        key, separator, text = item.partition("=")
+        try:
+            params[key] = float(text)
+        except ValueError:
+            separator = ""
+        if not separator:
+            print(msg("effect.bad_param", value=item), file=sys.stderr)
+            return 1
+    output = Path(args.output or f"{args.name}{'.mp4' if args.action == 'preview' else '.png'}")
+    make = tools.preview if args.action == "preview" else tools.frames
+    try:
+        warnings = make(args.name, params, args.source, args.target, output)
+    except (KdenliveAsCodeError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    for warning in warnings or ():
+        print(warning, file=sys.stderr)
+    print(msg("effect.done", path=output))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="video-as-code", description=msg("cli.help.description"))
     parser.add_argument(
@@ -1309,6 +1342,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_install_gl = sub.add_parser("install-gl-transitions", help=msg("cli.help.install_gl"))
     p_install_gl.set_defaults(func=cmd_install_gl)
+
+    p_effect = sub.add_parser("effect", help=msg("cli.help.effect"))
+    actions = p_effect.add_subparsers(dest="action", required=True)
+    for action in ("preview", "frames"):
+        p = actions.add_parser(action, help=msg(f"cli.help.effect_{action}"))
+        p.add_argument("name", help=msg("cli.help.effect_name"))
+        p.add_argument("--from", dest="source", metavar="FILE", help=msg("cli.help.effect_from"))
+        p.add_argument("--to", dest="target", metavar="FILE", help=msg("cli.help.effect_to"))
+        p.add_argument("--param", action="append", default=[], metavar="K=V", help=msg("cli.help.effect_param"))
+        p.add_argument("-o", "--output", metavar="FILE", help=msg("cli.help.effect_output"))
+        p.set_defaults(func=cmd_effect)
+    p_check = actions.add_parser("check", help=msg("cli.help.effect_check"))
+    p_check.add_argument("file", help=msg("cli.help.effect_file"))
+    p_check.set_defaults(func=cmd_effect)
 
     p_transitions = sub.add_parser("transitions", help=msg("cli.help.transitions"))
     p_transitions.set_defaults(func=cmd_transitions)

@@ -48,6 +48,7 @@ PAGES = {
     "index.html": "README.md",
     "making-a-video.html": "docs/making-a-video.md",
     "project-yaml.html": "docs/project-yaml.md",
+    "effects.html": "docs/effects.md",
     "reconstructing.html": "docs/reconstructing.md",
 }
 REFERENCE = "project-yaml.html"

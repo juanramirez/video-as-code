@@ -468,54 +468,11 @@ scenes:
 | `liquid` | This clip melts into the next, both rippling. | `amount` (`0.08`, 0 to 0.5): how far the ripple moves, of the frame's height. | `1.0` |
 
 A project adds its own in `effects/<name>.yaml`, next to the YAML; it may not
-take a bundled effect's name. They work in `scenes:`, `parts:` and, as
-`type: fx/<name>`, in `transitions:`, and need the same plugin as
-`transition: gl`: `video-as-code install-gl-transitions`, once. The shaders
-made are kept in `.effects/`, which can be deleted at any time.
-
-```yaml
-effect: iris-zoom          # the file's name
-kind: transition
-description: The next clip opens in a circle while this one grows.
-duration: 1.0              # seconds, unless the project says otherwise
-params:
-  softness: {default: 0.05, min: 0, max: 0.5}
-layers:                    # bottom first
-  - source: from
-    transform: {scale: "1 + 0.15 * p"}
-  - source: to
-    mask: {circle: {radius: "ease.out_cubic(p) * (diagonal / 2 + softness * height)", softness: "softness * height"}}
-```
-
-| Top-level key | Default | Meaning |
-|---|---|---|
-| `effect` | *(required)* | The name: the file's, of `a-z`, `0-9`, `_` and `-`. |
-| `kind` | *(required)* | `transition`. |
-| `description` | - | One line, shown in the gallery. |
-| `duration` | `1.0` | Seconds. |
-| `params` | - | Numbers the project may change: `{<name>: {default, min, max}}`. |
-| `layers` | | The pictures drawn, bottom first. Either this or `shader`. |
-| `shader` | | A `.glsl` file beside the YAML with a gl-transitions function, `vec4 transition(vec2 uv)`, using `getFromColor`, `getToColor`, `progress` and `ratio`; each parameter is a `const float` of its name. It must return the clips at `progress` 0 and 1. |
-| `background` | `"#000000"` | Under the layers. |
-| `motion_blur` | - | `{shutter: 0..1, samples: 2..64}` (32 samples): blurs what moves. |
-
-| Layer key | Meaning |
-|---|---|
-| `source` | `from` (the clip leaving), `to` (the one arriving) or a colour, `"#rrggbb"`. |
-| `transform` | `x`, `y` (pixels, right and down), `scale`, `scale_x`, `scale_y`, `rotate` (degrees, clockwise), `yaw`, `pitch` (degrees, in perspective), `anchor: [x, y]` from the centre. |
-| `edge` | Outside the source: `transparent`, `clamp`, `mirror` or `repeat`; `clamp` for a displaced layer, else `transparent`. |
-| `displace` | `{map: {noise: {scale, seed}}, amount}`: moves each pixel up to `amount` pixels; `scale` is the noise cells across the frame's height. Or `{map: {image: map.png}, amount}`: mid grey leaves a pixel where it is, white and black move it `amount` pixels each way (in both x and y). |
-| `color` | `brightness` (added, -1 to 1), `contrast` (around grey), `saturation`. |
-| `mask` | One of `circle: {radius, center}`, `rect: {width, height, x, y}`, `gradient: {angle, position}`, `luma: {below}` (the layer's dark parts), `image: {file, below}` (the dark parts of a picture stretched over the frame), each with `softness` and `invert`. An effect reads two images at most; their paths are relative to its YAML. |
-| `opacity` | 0 to 1. |
-| `blend` | `over`, `add`, `multiply` or `screen`. |
-
-Any of these numbers may be an expression in quotes, computed per frame: `p`
-(progress, 0 to 1), `width`, `height`, `diagonal` (of the frame, pixels), `pi`,
-the parameters; `+ - * / %`; `min`, `max`, `abs`, `clamp`, `mix`, `smoothstep`,
-`sin`, `cos`, `sqrt`, `pow`, `floor`, `noise(x, y)` and `ease.in_`, `ease.out_`
-or `ease.in_out_` followed by `sine`, `quad`, `cubic` or `expo`. Positions are
-from the frame's centre.
+take a bundled effect's name. **`docs/effects.md`** says how to write one. They
+work in `scenes:`, `parts:` and, as `type: fx/<name>`, in `transitions:`, and
+need the same plugin as `transition: gl`:
+`video-as-code install-gl-transitions`, once. The shaders made are kept in
+`.effects/`, which can be deleted at any time.
 
 ## `presets:`, `presets_file:` and `use:`
 
