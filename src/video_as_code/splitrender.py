@@ -53,7 +53,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import durable, probe
+from . import durable, gltransitions, probe
 from .errors import KdenliveAsCodeError
 from .i18n import msg
 
@@ -327,7 +327,7 @@ def segment_key(root: ET.Element, base: Path, extras: list[str], audio: bool = F
     for prop in root.iter("property"):
         # (a shader: an upgraded one draws differently)
         if prop.get("name") in ("resource", "shader") and prop.text:
-            path = _resource_path(prop.text, base)
+            path = _resource_path(gltransitions.unliteral(prop.text) if prop.get("name") == "shader" else prop.text, base)
             if path.is_file():
                 files.add(path)
     for path in sorted(files):

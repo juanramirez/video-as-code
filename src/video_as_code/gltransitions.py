@@ -115,6 +115,18 @@ def install(report: Callable[[str], None] = lambda text: None) -> Path:
     return target_dir
 
 
+def literal(text: str) -> str:
+    """`text` as a property MLT hands the plugin as it is. Holding `=`, it
+    would be read as keyframes and the plugin would get nothing (a black
+    picture, the render succeeding), so it goes as the one quoted keyframe."""
+    return f'0="{text}"' if "=" in text else text
+
+
+def unliteral(text: str) -> str:
+    """The text literal() was given."""
+    return text[3:-1] if text.startswith('0="') and text.endswith('"') else text
+
+
 def _format(value: Any) -> str:
     if isinstance(value, bool):
         return "1" if value else "0"
@@ -185,14 +197,14 @@ def parse(name: Any, params: Any, ctx: str, errors: list[str]) -> Optional[MeltS
     values = {key: params.get(key, spec.get("default")) for key, spec in specs.items()}
     # (not "name=v;...": MLT would read that as keyframes, see gltransition.c)
     uniforms = " ".join(f"{key}:{_format(value)}" for key, value in values.items() if value is not None)
-    return MeltService(SERVICE, (("shader", str(shader_path(name))), ("progress", "0=0;-1=1"), ("uniforms", uniforms)))
+    return MeltService(SERVICE, (("shader", literal(str(shader_path(name)))), ("progress", "0=0;-1=1"), ("uniforms", uniforms)))
 
 
 def from_properties(props: dict[str, str]) -> Optional[tuple[str, dict]]:
     """(`gl:`, `gl_params:` that differ from the defaults) for the
     properties of a frei0r.gltransition this project wrote (reverse.py);
     None for any other."""
-    shader = Path(props.get("shader", ""))
+    shader = Path(unliteral(props.get("shader", "")))
     name = shader.stem
     if shader.parent.name != "glsl3" or shader.parent.parent.name != DATA_DIR.name or name not in catalog():
         return None

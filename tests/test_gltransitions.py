@@ -6,10 +6,11 @@ from __future__ import annotations
 import shutil
 import subprocess
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import pytest
 
-from video_as_code import gltransitions, probe, reverse, xmlgen
+from video_as_code import gltransitions, probe, reverse, xmlgen, splitrender
 from video_as_code.errors import ValidationErrors
 from video_as_code.schema import load_and_resolve
 
@@ -266,3 +267,24 @@ def test_glsl_bundled_shaders_compile_and_draw(plugin, tmp_path: Path, assets_di
     out = _render(_glsl_project(tmp_path, assets_dir, name), tmp_path)
     r, g, b = _mean_rgb(out, 0.5, "320:240:0:0")
     assert r + g + b > 60, (name, r, g, b)
+
+
+@pytest.mark.parametrize("folder", ["a=b", "a=b;c", 'q"uote=x'])
+def test_glsl_own_shader_in_a_folder_melt_would_read_as_keyframes(plugin, tmp_path: Path, assets_dir: Path, folder):
+    """MLT reads a property holding `=` as keyframes: the plugin got no path
+    and the clip came out black, the render succeeding."""
+    base = tmp_path / folder
+    base.mkdir()
+    (base / "invert.glsl").write_text(INVERT, encoding="utf-8")
+    project = _glsl_project(base, assets_dir, "invert.glsl")
+    out = _render(project, tmp_path)
+    r, g, b = _mean_rgb(out, 0.5, "320:240:0:0")
+    assert r < 60 and g > 200 and b > 200, (r, g, b)
+    kdenlive = tmp_path / "p.kdenlive"
+    xmlgen.write(load_and_resolve(project), kdenlive)
+    clip = reverse.import_kdenlive(kdenlive).data["timeline"]["tracks"][0]["clips"][0]
+    assert clip["glsl"] == str((base / "invert.glsl").resolve())
+    root = ET.parse(kdenlive).getroot()
+    before = splitrender.segment_key(root, tmp_path, [])
+    (base / "invert.glsl").write_text(INVERT + "// changed\n", encoding="utf-8")
+    assert splitrender.segment_key(root, tmp_path, []) != before  # the shader is one of the files it reads

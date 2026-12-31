@@ -110,14 +110,14 @@ def parse(raw: Mapping, pair: tuple[str, str], ctx: str, errors: list[str]) -> O
         f"variant:{VARIANTS.index(name)} direction:{1 if direction == 'right' else -1} "
         f"ink:{ink:.10g} perspective:{perspective:.10g} background:{rgb}"
     )
-    return MeltService(gltransitions.SERVICE, (("shader", str(SHADER)), ("progress", "0=0;-1=1"), ("uniforms", uniforms)))
+    return MeltService(gltransitions.SERVICE, (("shader", gltransitions.literal(str(SHADER))), ("progress", "0=0;-1=1"), ("uniforms", uniforms)))
 
 
 def from_properties(props: dict[str, str]) -> Optional[dict]:
     """The keys, for the properties of a frei0r.gltransition running this
     shader (reverse.py): `variant` (the drawn one) and what differs from
     the defaults. None for any other shader."""
-    shader = Path(props.get("shader", ""))
+    shader = Path(gltransitions.unliteral(props.get("shader", "")))
     if (shader.name, shader.parent.name, shader.parent.parent.name) != (SHADER.name, "own", gltransitions.DATA_DIR.name):
         return None
     values = dict(item.split(":", 1) for item in props.get("uniforms", "").split() if ":" in item)

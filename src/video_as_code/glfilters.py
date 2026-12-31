@@ -101,7 +101,7 @@ def parse(raw: Any, ctx: str, base: Path, errors: list[str]) -> Optional[MeltSer
         errors.append(msg("validation.glsl_not_installed", ctx=ctx))
         return None
     uniforms = " ".join(f"{k}:{gltransitions._format(v)}" for k, v in values.items() if v is not None)
-    return MeltService(SERVICE, (("shader", str(path.resolve())), ("progress", "0=0;-1=1"), ("uniforms", uniforms)))
+    return MeltService(SERVICE, (("shader", gltransitions.literal(str(path.resolve()))), ("progress", "0=0;-1=1"), ("uniforms", uniforms)))
 
 
 def _guess_type(value: Any) -> str:
@@ -114,7 +114,7 @@ def _guess_type(value: Any) -> str:
 
 def from_properties(props: dict[str, str]) -> Optional[dict]:
     """The `glsl:` a frei0r.glfilter filter came from (reverse.py)."""
-    shader = Path(props.get("shader", ""))
+    shader = Path(gltransitions.unliteral(props.get("shader", "")))
     params: dict[str, Any] = {}
     for item in props.get("uniforms", "").split():
         key, _, text = item.partition(":")
