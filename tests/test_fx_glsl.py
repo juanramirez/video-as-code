@@ -2,6 +2,7 @@
 draws, through melt and the plugins."""
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -202,3 +203,115 @@ def test_a_shader_of_ones_own(plugin, tmp_path: Path):
     video = _render(_project(tmp_path / "video", clips, keys, "melt/frei0r.gltransition"), tmp_path)
     (middle,) = _frames(video, MIDDLE)
     assert _near(middle[120, 80], BLUE) and _near(middle[120, 240], RED)
+
+
+# --- masks, displacement, colour, perspective, edges ------------------------
+
+def _to(keys: str) -> str:
+    """`to` over `from`, the upper layer with `keys`."""
+    return f"layers:\n  - source: from\n  - source: to\n    {keys}\n"
+
+
+@pytest.mark.parametrize("mask, shown, hidden", [
+    ("{circle: {radius: 60}}", [(120, 160), (120, 210)], [(10, 10), (120, 230)]),
+    ("{circle: {radius: 30, center: [100, 0]}}", [(120, 260)], [(120, 160)]),
+    ("{circle: {radius: 60, invert: true}}", [(10, 10)], [(120, 160)]),
+    ("{rect: {width: 100, height: 60, x: 50}}", [(120, 210), (145, 255)], [(120, 155), (155, 210), (120, 265)]),
+    ("{gradient: {position: 0.25}}", [(120, 40)], [(120, 100), (10, 310)]),
+    ("{gradient: {angle: 90, position: 0.25}}", [(30, 300)], [(90, 10)]),
+])
+def test_masks(plugin, tmp_path: Path, mask, shown, hidden):
+    (frame,) = _run(tmp_path, _to(f"mask: {mask}"), (MIDDLE,))
+    for at in shown:
+        assert _near(frame[at], BLUE), at
+    for at in hidden:
+        assert _near(frame[at], RED), at
+
+
+def test_a_soft_mask_blends_inwards(plugin, tmp_path: Path):
+    (frame,) = _run(tmp_path, _to("mask: {circle: {radius: 60, softness: 40}}"), (MIDDLE,))
+    assert _near(frame[120, 160], BLUE) and _near(frame[120, 225], RED)
+    assert 60 < frame[120, 200, 0] < 200 and 60 < frame[120, 200, 2] < 200
+
+
+@pytest.mark.parametrize("keys", ['mask: {circle: {radius: "sqrt(p - 2)"}}', 'opacity: "sqrt(p - 2)"',
+                                  'color: {brightness: "1 / (p - p)"}'])
+def test_a_layer_with_a_value_that_is_no_number_is_not_drawn(plugin, tmp_path: Path, keys):
+    (frame,) = _run(tmp_path, _to(keys), (MIDDLE,))
+    assert _near(frame[120, 160], RED) and _near(frame[10, 10], RED)
+
+
+def _halves(folder: Path, name: str, first, second, vertical: bool = False) -> Path:
+    """Two flat halves: left and right, or (vertical) top and bottom."""
+    path = _solid(folder, name, first)
+    picture = Image.open(path)
+    picture.paste(second, (0, 120, 320, 240) if vertical else (160, 0, 320, 240))
+    picture.save(path)
+    return path
+
+
+def test_a_luma_mask_shows_the_dark_parts(plugin, tmp_path: Path):
+    clips = [_solid(tmp_path, "red.png", RED), _halves(tmp_path, "h.png", (255, 255, 255), (0, 0, 0), vertical=True)]
+    (frame,) = _run(tmp_path, _to("mask: {luma: {below: 0.5}}"), (MIDDLE,), clips=clips)
+    assert _near(frame[60, 160], RED) and _near(frame[180, 160], (0, 0, 0))
+
+
+@pytest.mark.parametrize("keys, rgb", [
+    ("color: {saturation: 0}", (76, 76, 76)), ("color: {brightness: 0.5}", (255, 128, 128)),
+    ("color: {contrast: 0}", (128, 128, 128)),
+])
+def test_colour(plugin, tmp_path: Path, keys, rgb):
+    (frame,) = _run(tmp_path, f"layers:\n  - source: from\n    {keys}\n", (MIDDLE,))
+    assert _near(frame[120, 160], rgb)
+
+
+def test_noise_displaces_the_same_way_every_time(plugin, tmp_path: Path, pictures):
+    body = "layers:\n  - source: from\n    displace: {map: {noise: {scale: 4, seed: 3}}, amount: 30}\n"
+    (first,) = _run(tmp_path / "a", body, (MIDDLE,), clips=pictures[:2])
+    (again,) = _run(tmp_path / "b", body, (MIDDLE,), clips=pictures[:2])
+    (still,) = _run(tmp_path / "c", "layers:\n  - source: from\n", (MIDDLE,), clips=pictures[:2])
+    assert (first == again).all() and np.abs(first - still).mean() > 3
+    # a displaced layer clamps at its edges: no black border
+    assert first[:4].mean() > 20 and first[-4:].mean() > 20
+
+
+@pytest.mark.parametrize("edge, rgb", [("transparent", (0, 0, 0)), ("clamp", (255, 255, 255)),
+                                       ("mirror", (90, 90, 90)), ("repeat", (90, 90, 90))])
+def test_edges(plugin, tmp_path: Path, edge, rgb):
+    half = _halves(tmp_path, "h.png", (255, 255, 255), (90, 90, 90))
+    body = f"layers:\n  - source: from\n    transform: {{scale: 0.25}}\n    edge: {edge}\n"
+    (frame,) = _run(tmp_path, body, (MIDDLE,), clips=[half, half])
+    assert _near(frame[120, 10], rgb), frame[120, 10]
+
+
+def _height(frame, column: int) -> int:
+    return int((frame[:, column, 2] > 128).sum())
+
+
+def test_yaw_moves_the_right_edge_away(plugin, tmp_path: Path):
+    (frame,) = _run(tmp_path, "layers:\n  - source: to\n    transform: {yaw: 45}\n", (MIDDLE,))
+    assert _near(frame[5, 5], (0, 0, 0)) and _near(frame[5, 314], (0, 0, 0)) and _near(frame[120, 160], BLUE)
+    assert _height(frame, 40) > _height(frame, 240) + 30
+
+
+def test_pitch_moves_the_top_edge_away(plugin, tmp_path: Path):
+    (frame,) = _run(tmp_path, "layers:\n  - source: to\n    transform: {pitch: 45}\n", (MIDDLE,))
+    top, bottom = (frame[60, :, 2] > 128).sum(), (frame[180, :, 2] > 128).sum()
+    assert bottom > top + 30
+
+
+def test_a_circle_is_round_on_a_portrait_canvas(plugin, tmp_path: Path):
+    clips = [tmp_path / "a.png", tmp_path / "b.png"]
+    for path, rgb in zip(clips, (RED, BLUE)):
+        Image.new("RGB", (240, 320), rgb).save(path)
+    effect = _effect(tmp_path, _to("mask: {circle: {radius: 60}}"))
+    shader = glsl.write(glsl.compile(effect, width=240, height=320, fps=25, duration=1.0, params={}), tmp_path)
+    keys = f'transition_duration: 1\ntransition_properties: {{shader: "{shader}", progress: "0=0;-1=1", uniforms: ""}}'
+    project = _project(tmp_path / "video", clips, keys, "melt/frei0r.gltransition")
+    project.write_text(project.read_text().replace("width: 320, height: 240", "width: 240, height: 320"))
+    video = _render(project, tmp_path)
+    data = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-vf", f"select=eq(n\\,{MIDDLE})", "-frames:v", "1",
+                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    frame = np.frombuffer(data, np.uint8).reshape(320, 240, 3).astype(int)
+    across, down = (frame[160, :, 2] > 128).sum(), (frame[:, 120, 2] > 128).sum()
+    assert abs(across - 120) <= 3 and abs(down - 120) <= 3 and abs(across - down) <= 2

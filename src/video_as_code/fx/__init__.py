@@ -66,7 +66,11 @@ def service(name: Any, params: Any, *, kind: str, base: Path, width: int, height
     if not plugin.installed():
         errors.append(msg("validation.fx_not_installed", ctx=ctx))
         return None
-    source = glsl.compile(effect, width=width, height=height, fps=fps, duration=duration, params=values)
+    try:
+        source = glsl.compile(effect, width=width, height=height, fps=fps, duration=duration, params=values)
+    except NotImplementedError:
+        errors.append(msg("validation.fx_no_images", ctx=ctx, name=name))
+        return None
     shader = glsl.write(source, base)
     return MeltService(plugin.SERVICE, (("shader", gltransitions.literal(str(shader))), ("progress", "0=0;-1=1"),
                                         ("uniforms", "")))

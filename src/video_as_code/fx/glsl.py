@@ -45,6 +45,9 @@ float fx_noise(vec2 p, float seed) {
                mix(fx_hash(i + vec2(0.0, 1.0), seed), fx_hash(i + vec2(1.0, 1.0), seed), u.x), u.y);
 }
 bool fx_fine(float v) { return !isnan(v) && !isinf(v); }
+// 1 under `edge`, 0 from it on; `soft` blends inwards, so nothing is under 0
+float fx_below(float v, float edge, float soft) { return soft > 0.0 ? 1.0 - smoothstep(edge - soft, edge, v) : 1.0 - step(edge, v); }
+float fx_luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 vec2 fx_uv(vec2 s) { return vec2(s.x / width + 0.5, 0.5 - s.y / height); }
 float fx_inside(vec2 uv) { return step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0); }
 vec4 fx_premultiplied(vec4 c) { return vec4(c.rgb * c.a, c.a); }
@@ -62,43 +65,114 @@ def _float(value: float) -> str:
     return repr(float(value))
 
 
+_EDGES = {"transparent": "fx_at", "clamp": "clamp(fx_at, 0.0, 1.0)", "repeat": "fract(fx_at)",
+          "mirror": "1.0 - abs(mod(fx_at, 2.0) - 1.0)"}
+# the camera of yaw/pitch: this far back, as a fraction of the frame's longer side
+_CAMERA = 1.5
+
+
 class _Compiler:
-    def __init__(self, effect: Effect, names: Mapping[str, str]):
-        self.effect, self.names = effect, names
+    def __init__(self, effect: Effect, names: Mapping[str, str], camera: float):
+        self.effect, self.names, self.camera = effect, names, camera
 
     def expr(self, value) -> str:
         return compile_expr(value.source, self.names)
 
     def layer(self, layer: Layer) -> str:
-        if layer.displace or layer.mask or layer.adjust or {"yaw", "pitch"} & set(layer.transform) or (
-                layer.edge != "transparent"):
-            raise NotImplementedError(f"{self.effect.path.name}:{layer.line}")
+        # every number the layer uses, as a local: one that is no number drops the layer
+        values: list[tuple[str, str]] = []
+
+        def let(glsl_expr: str) -> str:
+            name = f"fx_v{len(values)}"
+            values.append((name, glsl_expr))
+            return name
 
         def get(name: str, default: float) -> str:
-            return self.expr(layer.transform[name]) if name in layer.transform else _float(default)
+            return let(self.expr(layer.transform[name]) if name in layer.transform else _float(default))
 
-        scale = get("scale", 1)
+        x, y, rotate, scale = get("x", 0), get("y", 0), get("rotate", 0), get("scale", 1)
+        sx, sy = get("scale_x", 1), get("scale_y", 1)
+        anchor_x, anchor_y = let(self.expr(layer.anchor[0])), let(self.expr(layer.anchor[1]))
+        opacity = let(self.expr(layer.opacity))
+
+        body = [f"vec2 fx_anchor = vec2({anchor_x}, {anchor_y});",
+                f"float fx_angle = radians({rotate});",
+                f"vec2 fx_size = {scale} * vec2({sx}, {sy});",
+                f"vec2 fx_place = vec2({x}, {y}) + fx_anchor;",
+                "float fx_cover = 1.0;"]
+        if {"yaw", "pitch"} & set(layer.transform):
+            yaw, pitch = get("yaw", 0), get("pitch", 0)
+            # a pinhole camera at z = -D: where its ray through `s` meets the layer's plane
+            body += [f"float fx_a = radians({yaw}), fx_b = radians({pitch}), fx_d = {_float(self.camera)};",
+                     "vec3 fx_e1 = vec3(cos(fx_a), 0.0, sin(fx_a));",
+                     "vec3 fx_e2 = vec3(sin(fx_b) * sin(fx_a), cos(fx_b), -sin(fx_b) * cos(fx_a));",
+                     "vec3 fx_n = cross(fx_e1, fx_e2), fx_eye = vec3(0.0, 0.0, -fx_d), fx_ray = vec3(s, fx_d);",
+                     "float fx_facing = dot(fx_ray, fx_n);",
+                     "float fx_k = dot(vec3(fx_place, 0.0) - fx_eye, fx_n) / fx_facing;",
+                     "vec3 fx_hit = fx_eye + fx_k * fx_ray - vec3(fx_place, 0.0);",
+                     "vec2 fx_q = vec2(dot(fx_hit, fx_e1), dot(fx_hit, fx_e2));",
+                     "if (!(abs(fx_facing) > 1e-3 && fx_k > 0.0)) fx_cover = 0.0;"]
+        else:
+            body.append("vec2 fx_q = s - fx_place;")
+        body.append("fx_q = mat2(cos(fx_angle), -sin(fx_angle), sin(fx_angle), cos(fx_angle)) * fx_q / fx_size + fx_anchor;")
+
+        if layer.displace is not None:
+            if layer.displace.kind != "noise":
+                raise NotImplementedError("image")
+            amount, cells = let(self.expr(layer.displace.amount)), let(self.expr(layer.displace.scale))
+            seed = layer.displace.seed
+            body += [f"vec2 fx_cell = s / height * {cells};",
+                     f"fx_q += (vec2(fx_noise(fx_cell, {_float(seed)}), fx_noise(fx_cell, {_float(seed + 1)})) - 0.5) * 2.0 * {amount};"]
+
+        body.append("vec2 fx_at = fx_uv(fx_q);")
+        if layer.edge == "transparent":
+            body.append("fx_cover *= fx_inside(fx_at);")
         if layer.source == "color":
             colour = ", ".join(_float(c) for c in layer.color)
-            sample = f"vec4({colour}, 1.0) * fx_inside(fx_at)"
+            body.append(f"vec4 fx_c = vec4({colour}, 1.0);")
         else:
-            sample = f"fx_premultiplied({_GETTERS[layer.source]}(fx_at)) * fx_inside(fx_at)"
-        return f"""    // {self.effect.path.name}:{layer.line}
-    {{
-        float fx_x = {get("x", 0)}, fx_y = {get("y", 0)}, fx_angle = radians({get("rotate", 0)});
-        float fx_sx = {scale} * {get("scale_x", 1)}, fx_sy = {scale} * {get("scale_y", 1)};
-        float fx_opacity = {self.expr(layer.opacity)};
-        if (fx_fine(fx_x) && fx_fine(fx_y) && fx_fine(fx_angle) && fx_fine(fx_sx) && fx_fine(fx_sy) && fx_fine(fx_opacity)
-                && fx_sx != 0.0 && fx_sy != 0.0) {{
-            vec2 fx_anchor = vec2({self.expr(layer.anchor[0])}, {self.expr(layer.anchor[1])});
-            vec2 fx_q = s - vec2(fx_x, fx_y) - fx_anchor;
-            fx_q = mat2(cos(fx_angle), -sin(fx_angle), sin(fx_angle), cos(fx_angle)) * fx_q / vec2(fx_sx, fx_sy) + fx_anchor;
-            vec2 fx_at = fx_uv(fx_q);
-            vec4 fx_c = {sample};
-            fx_out = fx_{layer.blend}(fx_c * clamp(fx_opacity, 0.0, 1.0), fx_out);
-        }}
-    }}
-"""
+            body.append(f"vec4 fx_c = {_GETTERS[layer.source]}({_EDGES[layer.edge]});")
+
+        if "brightness" in layer.adjust:
+            body.append(f"fx_c.rgb += {let(self.expr(layer.adjust['brightness']))};")
+        if "contrast" in layer.adjust:
+            body.append(f"fx_c.rgb = (fx_c.rgb - 0.5) * {let(self.expr(layer.adjust['contrast']))} + 0.5;")
+        if "saturation" in layer.adjust:
+            body.append(f"fx_c.rgb = mix(vec3(fx_luma(fx_c.rgb)), fx_c.rgb, {let(self.expr(layer.adjust['saturation']))});")
+        if layer.adjust:
+            body.append("fx_c.rgb = clamp(fx_c.rgb, 0.0, 1.0);")
+        if layer.mask is not None:
+            body += self.mask(layer, let)
+
+        body += [f"fx_c.a *= fx_cover * clamp({opacity}, 0.0, 1.0);",
+                 f"fx_out = fx_{layer.blend}(fx_premultiplied(fx_c), fx_out);"]
+
+        declared = "".join(f"        float {name} = {glsl_expr};\n" for name, glsl_expr in values)
+        usable = " && ".join([*(f"fx_fine({name})" for name, _ in values), f"{scale} * {sx} != 0.0", f"{scale} * {sy} != 0.0"])
+        lines = "".join(f"            {line}\n" for line in body)
+        return (f"    // {self.effect.path.name}:{layer.line}\n    {{\n{declared}"
+                f"        if ({usable}) {{\n{lines}        }}\n    }}\n")
+
+    def mask(self, layer: Layer, let) -> list[str]:
+        mask = layer.mask
+        if mask.shape == "image":
+            raise NotImplementedError("image")
+        arg = {name: let(self.expr(value)) for name, value in mask.args.items()}
+        soft = let(self.expr(mask.softness))
+        if mask.shape == "circle":
+            covered = f"fx_below(length(s - vec2({arg['center_x']}, {arg['center_y']})), {arg['radius']}, {soft})"
+        elif mask.shape == "rect":
+            covered = (f"fx_below(max(abs(s.x - {arg['x']}) - {arg['width']} / 2.0, "
+                       f"abs(s.y - {arg['y']}) - {arg['height']} / 2.0), 0.0, {soft})")
+        elif mask.shape == "gradient":
+            # 0..1 across the frame along the angle (0: left to right, 90: top to bottom)
+            direction = f"vec2(cos(radians({arg['angle']})), sin(radians({arg['angle']})))"
+            across = f"dot(s, {direction}) / dot(abs({direction}), vec2(width, height)) + 0.5"
+            covered = f"fx_below({across}, {arg['position']}, {soft})"
+        else:  # luma: the layer's own dark parts, `below` included
+            covered = (f"({soft} > 0.0 ? fx_below(fx_luma(fx_c.rgb), {arg['below']}, {soft}) "
+                       f": step(fx_luma(fx_c.rgb), {arg['below']}))")
+        return [f"float fx_m = {covered};", f"fx_c.a *= {'1.0 - fx_m' if mask.invert else 'fx_m'};"]
 
 
 def _main(effect: Effect, frames: int) -> str:
@@ -134,7 +208,7 @@ def compile(effect: Effect, *, width: int, height: int, fps: float, duration: fl
     # each name is replaced by its value, so none can clash with the shader's own
     names = {name: f"({_float(value)})" if value < 0 else _float(value) for name, value in values.items()}
     names.update(p="p", width="width", height="height", diagonal="diagonal", pi="pi")
-    compiler = _Compiler(effect, names)
+    compiler = _Compiler(effect, names, _CAMERA * max(width, height))
     constants = (f"const float width = {_float(width)}, height = {_float(height)};\n"
                  f"const float diagonal = {_float(math.hypot(width, height))}, pi = 3.14159265;")
     if effect.background is None:
