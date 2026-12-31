@@ -119,9 +119,8 @@ from typing import Any, Optional
 from .timecode import resolve_fps
 from . import probe
 from .i18n import msg
-from . import gltransitions, inkflip, lumas, meltpass
+from . import inkflip, meltpass, transitions
 from .models import (
-    AFFINE_STYLES,
     AffineTransitionSpec,
     MeltTransitionSpec,
     BinClipSpec,
@@ -325,48 +324,17 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
             if transition in ("dissolve", "wipe", "affine", "iris", "flip", *BURST_TRANSITIONS) or is_melt or is_ink
             else 0.0
         )
-        melt_service = None
-        # ink_flip's keys are checked once here; its service is made per
-        # overlap below (the variant is drawn from the two clips)
-        if is_ink and inkflip.parse(scene, ("", ""), ctx, errors) is None:
-            continue
-        if transition == "gl":
-            # a gl-transitions shader (gltransitions.py)
-            melt_service = gltransitions.parse(scene.get("gl"), scene.get("gl_params"), ctx, errors)
-            if melt_service is None:
-                continue
-        elif is_melt:
-            # any MLT transition between the two alternating tracks over
-            # each overlap, as wipe/affine - on sound too (`mix`)
-            melt_service = meltpass.parse_service(
-                "transition", transition[len(meltpass.PREFIX):], scene.get("transition_properties"), ctx, errors
-            )
-            if melt_service is None:
+        maker = None
+        if transitions.is_two_source(transition):
+            canvas = transitions.Canvas(doc.project.width, doc.project.height, doc.project.fps, source_dir)
+            maker = transitions.prepare(transition, scene, ctx, errors, transitions.SCENE, canvas)
+            if maker is None:
                 continue
         # `glitch` doesn't actually overlap clips in time (see
         # GLITCH_TRACK_NAME) - `overlap` above still carries the burst
         # duration for the fade_in/fade_out windows, but cumulative
         # placement math must not subtract it like a real overlap would.
         time_overlap = 0.0 if transition in BURST_TRANSITIONS else overlap
-
-        luma = scene.get("luma", DEFAULT_LUMA)
-        luma_softness, luma_reverse = 0.0, False
-        if transition == "wipe":
-            problem = lumas.luma_problem(ctx, luma, "validation.scene_luma_invalid")
-            if problem:
-                errors.append(problem)
-                continue
-            luma_softness = lumas.wipe_softness(scene.get("luma_softness", 0), ctx, "luma_softness", errors)
-            luma_reverse = scene.get("luma_reverse", False)
-            if not isinstance(luma_reverse, bool):
-                errors.append(msg("validation.wipe_reverse_invalid", ctx=ctx, field="luma_reverse", value=luma_reverse))
-            if luma_softness is None or not isinstance(luma_reverse, bool):
-                continue
-
-        style = scene.get("style", DEFAULT_AFFINE_STYLE)
-        if transition == "affine" and style not in AFFINE_STYLES:
-            errors.append(msg("validation.scene_style_invalid", ctx=ctx, style=style, valid=list(AFFINE_STYLES)))
-            continue
 
         pacing = scene.get("pacing", "normal")
         if pacing not in PACING_PRESETS:
@@ -507,40 +475,15 @@ def compile_scenes(doc: ProjectDoc, scenes_data: list, errors: list[str]) -> Pro
             # stay fully opaque) - the reveal comes entirely from a real
             # two-source MLT transition xmlgen.py adds between the
             # alternating tracks, scoped to exactly this overlap window.
-            if transition == "wipe" and i > 0:
-                wipe_transitions.append(
-                    WipeTransitionSpec(
-                        track_a=active_track_names[(i - 1) % 2],
-                        track_b=active_track_names[i % 2],
-                        start=start,
-                        end=start + overlap,
-                        luma=luma,
-                        softness=luma_softness,
-                        reverse=luma_reverse,
-                    )
-                )
-            if is_ink and i > 0:
-                melt_service = inkflip.parse(scene, (clip_ids[i - 1], clip_id), ctx, [])
-            if melt_service is not None and i > 0:
-                melt_transitions.append(
-                    MeltTransitionSpec(
-                        track_a=active_track_names[(i - 1) % 2],
-                        track_b=active_track_names[i % 2],
-                        start=start,
-                        end=start + overlap,
-                        melt=melt_service,
-                    )
-                )
-            if transition == "affine" and i > 0:
-                affine_transitions.append(
-                    AffineTransitionSpec(
-                        track_a=active_track_names[(i - 1) % 2],
-                        track_b=active_track_names[i % 2],
-                        start=start,
-                        end=start + overlap,
-                        style=style,
-                    )
-                )
+            if maker is not None and i > 0:
+                spec = maker(active_track_names[(i - 1) % 2], active_track_names[i % 2], start, start + overlap,
+                             (clip_ids[i - 1], clip_id))
+                if isinstance(spec, WipeTransitionSpec):
+                    wipe_transitions.append(spec)
+                elif isinstance(spec, AffineTransitionSpec):
+                    affine_transitions.append(spec)
+                else:
+                    melt_transitions.append(spec)
             start += length - time_overlap
 
         # (`start` is one overlap short of where the last clip ends: the

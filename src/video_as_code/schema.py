@@ -29,14 +29,13 @@ from . import probe, risetitle, sources_lock, titles
 from . import upscale as upscale_mod
 from .errors import ValidationErrors
 from .i18n import msg
-from . import gltransitions, glfilters, inkflip, lumas, meltpass
+from . import glfilters, meltpass, transitions
 from . import openshot_effects as openshot_mod
 from . import presets as presets_mod
 from .models import (
     YouTubeSpec,
     DESCRIPTION_FIELD,
     DESCRIPTION_FIELDS,
-    AFFINE_STYLES,
     LUT_INTERPS,
     LUT_SUFFIXES,
     AffineTransitionSpec,
@@ -151,8 +150,9 @@ def load_yaml(path: str | Path, data: Optional[dict] = None) -> ProjectDoc:
     wipe_transitions: list[WipeTransitionSpec] = []
     affine_transitions: list[AffineTransitionSpec] = []
     melt_transitions: list[MeltTransitionSpec] = []
+    canvas = transitions.Canvas(project.width, project.height, project.fps, source_dir)
     for idx, item in enumerate(transitions_data):
-        parsed = _parse_transition(item, idx, track_names, errors)
+        parsed = _parse_transition(item, idx, track_names, errors, canvas)
         if isinstance(parsed, WipeTransitionSpec):
             wipe_transitions.append(parsed)
         elif isinstance(parsed, AffineTransitionSpec):
@@ -1570,7 +1570,7 @@ def _parse_guide(item: Any, idx: int, errors: list[str]) -> GuideSpec | None:
 
 
 def _parse_transition(
-    item: Any, idx: int, track_names: set[str], errors: list[str]
+    item: Any, idx: int, track_names: set[str], errors: list[str], canvas: transitions.Canvas
 ) -> WipeTransitionSpec | AffineTransitionSpec | MeltTransitionSpec | None:
     """A top-level `transitions:` entry - the low-level, `scenes:`-free way
     to declare a cross-track `wipe`/`affine` transition directly between
@@ -1584,8 +1584,7 @@ def _parse_transition(
         errors.append(msg("validation.transition_missing_type", ctx=ctx, item=item))
         return None
     t_type = item["type"]
-    is_melt = isinstance(t_type, str) and t_type.startswith(meltpass.PREFIX)
-    if t_type not in ("wipe", "affine", "gl", inkflip.NAME) and not is_melt:
+    if not transitions.is_two_source(t_type):
         errors.append(msg("validation.transition_type_invalid", ctx=ctx, type=t_type))
         return None
 
@@ -1602,44 +1601,9 @@ def _parse_transition(
         errors.append(msg("validation.transition_end_not_after_start", ctx=ctx, start=start, end=end))
         return None
 
-    if t_type == "wipe":
-        luma = item.get("luma", "linear_x")
-        problem = lumas.luma_problem(ctx, luma, "validation.transition_luma_invalid")
-        if problem:
-            errors.append(problem)
-            return None
-        softness = lumas.wipe_softness(item.get("softness", 0), ctx, "softness", errors)
-        reverse = item.get("reverse", False)
-        if not isinstance(reverse, bool):
-            errors.append(msg("validation.wipe_reverse_invalid", ctx=ctx, field="reverse", value=reverse))
-        if softness is None or not isinstance(reverse, bool):
-            return None
-        return WipeTransitionSpec(track_a=track_a, track_b=track_b, start=start, end=end, luma=luma, softness=softness, reverse=reverse)
-
-    if t_type == inkflip.NAME:
-        # (no clips to draw a `random` variant from: the span stands for them)
-        service = inkflip.parse(item, (str(start), str(end)), ctx, errors)
-        if service is None:
-            return None
-        return MeltTransitionSpec(track_a=track_a, track_b=track_b, start=start, end=end, melt=service)
-
-    if t_type == "gl":
-        service = gltransitions.parse(item.get("gl"), item.get("gl_params"), ctx, errors)
-        if service is None:
-            return None
-        return MeltTransitionSpec(track_a=track_a, track_b=track_b, start=start, end=end, melt=service)
-
-    if is_melt:
-        service = meltpass.parse_service("transition", t_type[len(meltpass.PREFIX):], item.get("properties"), ctx, errors)
-        if service is None:
-            return None
-        return MeltTransitionSpec(track_a=track_a, track_b=track_b, start=start, end=end, melt=service)
-
-    style = item.get("style", "zoom")
-    if style not in AFFINE_STYLES:
-        errors.append(msg("validation.transition_style_invalid", ctx=ctx, style=style, valid=list(AFFINE_STYLES)))
-        return None
-    return AffineTransitionSpec(track_a=track_a, track_b=track_b, start=start, end=end, style=style)
+    maker = transitions.prepare(t_type, item, ctx, errors, transitions.LOW_LEVEL, canvas)
+    # (no clips to draw a `random` variant from: the span stands for them)
+    return None if maker is None else maker(track_a, track_b, start, end, (str(start), str(end)))
 
 
 def _evened_gain(meter, project_target, placement, track_type, bin_clip, in_frame, out_frame, speed, speed_ramp, fps):
