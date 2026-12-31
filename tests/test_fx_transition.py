@@ -157,9 +157,15 @@ def test_without_the_plugin(no_plugin, tmp_path: Path, pictures):
     assert "install-gl-transitions" in failed.value.messages[0]
 
 
+@pytest.mark.parametrize("page", ["effects.md", "project-yaml.md"])
+def test_the_bundled_ones_are_documented(page):
+    text = (Path(__file__).parent.parent / "docs" / page).read_text(encoding="utf-8")
+    assert [name for name in BUNDLED + FILTERS if f"`{name}`" not in text] == []
+
+
 def test_the_gallery_has_a_card_each(plugin):
     entries = gallery.fx_entries()
-    assert [e.name for e in entries] == [f"fx/{name}" for name in BUNDLED[:2]] + ["fx: vignette-push", "fx/whip-pan"]
+    assert [e.name for e in entries] == [f"fx/{name}" for name in BUNDLED[:-1]] + ["fx: vignette-push", "fx/whip-pan"]
     assert all(e.description for e in entries)
 
 

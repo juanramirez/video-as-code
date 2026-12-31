@@ -206,3 +206,15 @@ It has `getFromColor(uv)`, `getToColor(uv)` (uv from the bottom left),
 `progress` and `ratio`, and each parameter as a `const float`. It must return
 the clips themselves at `progress` 0 and 1. For a `filter`: `vec4 effect(vec2
 uv)`, with `getColor(uv)`, `progress`, `time`, `ratio` and `resolution`.
+
+## The ones that come with it
+
+Use them as they are, or copy one's YAML (`src/video_as_code/fx_data/<name>.yaml`)
+into `effects/` under another name and change it.
+
+| Effect | Kind | What it does | Parameters | Seconds | Read it for |
+|---|---|---|---|---|---|
+| `whip-pan` | transition | The camera whips to the right. | - | 0.65 | `motion_blur` |
+| `iris-zoom` | transition | The next clip opens in a circle while this one grows. | `softness` | 1.0 | a `circle` mask |
+| `liquid` | transition | This clip melts into the next, both rippling. | `amount` | 1.0 | `displace` with noise |
+| `vignette-push` | filter | A slow push in, the borders darkened. | `zoom`, `dark` | the clip's | an inverted mask over a colour |
