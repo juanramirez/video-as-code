@@ -924,7 +924,8 @@ def _render(entry: Entry, samples: dict[str, Path], work: Path, output: Path) ->
     partial = output.with_name(output.stem + ".partial.mp4")
     try:
         result = _run(
-            [sys.executable, "-m", "video_as_code.cli", "render", str(yaml_path), "-o", str(partial), "--no-prune"],
+            [sys.executable, "-m", "video_as_code.cli", "render", str(yaml_path), "-o", str(partial), "--no-prune",
+             "--threads", "1"],  # (several previews are rendered at once already)
             folder,  # (some write files where they run: vidstab its .trf)
             _RENDER_TIMEOUT_S,
         )

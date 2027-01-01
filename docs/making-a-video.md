@@ -70,6 +70,10 @@ Equivalent to `build` followed by `melt project.kdenlive -consumer
 avformat:output.mp4`, minus the intermediate file - use `-k`/
 `--keep-kdenlive` if you want to keep it anyway.
 
+melt processes several frames at once when everything in the project is
+known to give the same picture that way (`--threads auto`, the default;
+`README.md` says which aren't, and what `--threads N` changes).
+
 ## 4. Open it in kdenlive (optional)
 
 ```bash

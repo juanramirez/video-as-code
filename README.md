@@ -49,7 +49,7 @@ anything else.
 ## Usage
 
 ```bash
-video-as-code render project.yaml [-o output.mp4] [--split] [--part P]  # render straight to video via melt
+video-as-code render project.yaml [-o output.mp4] [--split] [--part P] [--threads N]  # render straight to video via melt
 video-as-code render project.yaml --from 1:20 --to 1:35  # just that stretch, to project_1m20s-1m35s.mp4
 video-as-code watch project.yaml [--proxy WxH]          # a preview again on every save, played from what changed
 video-as-code validate project.yaml                     # validate without rendering
@@ -81,6 +81,21 @@ yourself, minus the intermediate `.kdenlive` file (built to a temp
 directory and discarded); `-o`'s folder is created if it doesn't exist. `VIDEO_AS_CODE_MELT` points at another `melt`
 - e.g. an MLT built from source, newer than the distribution's (set
 `MLT_REPOSITORY` for its plugins, as melt itself expects).
+
+`render` can have melt process several frames at once (`--threads`,
+default `auto`). With filters or transitions of its own to run
+(`fx`, `gl`, `ink_flip`, speed ramps) a render takes up to
+half as long that way; past 4 threads nothing more was gained where it was
+measured (8 cores). Not every filter gives the same picture with several,
+though: ffmpeg's and frei0r's that look at the frame before (deinterlacers,
+among others) come out different, and a few fail. So `auto` takes the
+cores available, up to 4, only when everything in the render has been
+checked, by rendering it repeatedly, to give the same frames; with a `melt:`
+filter or `melt/` transition, `stabilize`, `freeze_at`, `film_dust`,
+`film_grain`, `film_scratches`, `old_film`, `flip`, `glitch` or `delaygrab`
+it takes one, and says why. `--threads 4` asks for them anyway.
+Each thread after the first takes up to ~250 MB more: with memory short,
+`--threads 1`.
 
 `render --split` is for machines without the RAM to render the whole
 project in one melt run (melt loads every clip up front and keeps every

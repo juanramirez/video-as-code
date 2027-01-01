@@ -56,6 +56,7 @@ from typing import Callable, Optional
 from . import durable, gltransitions, probe
 from .errors import KdenliveAsCodeError
 from .i18n import msg
+from .threads import melt_args as thread_args
 
 # smallest and largest segment, in frames (largest = MIN_FRAMES * 2^7)
 MIN_FRAMES = 10
@@ -465,6 +466,10 @@ def _scope_available() -> bool:
         return False
 
 
+# the memory one more melt thread takes (measured: up to ~230 MB at 1080p)
+THREAD_MB = 250
+
+
 def _melt_command(melt: str, args: list[str], cap_mb: Optional[int]) -> list[str]:
     command = [melt, *args]
     if cap_mb is not None:
@@ -606,6 +611,7 @@ def render(
     rendered: Optional[list[Segment]] = None,
     report_cached: bool = True,
     stretch: Optional[tuple[int, int]] = None,
+    threads: int = 1,
 ) -> list[Segment]:
     """Renders `kdenlive_path` to `output` in segments (see the module
     docstring); returns the plan used, and adds to `rendered` the
@@ -630,7 +636,10 @@ def render(
     use_scope = _scope_available() if memory_cap is None else memory_cap
     # the cap leaves room for the estimate being low; it's there so that
     # running out kills melt, not the session
+    # (each thread past the first holds frames of its own)
+    extra = THREAD_MB * (threads - 1)
     cap = (lambda est: max(int(est * 1.5), est + 512)) if use_scope else (lambda est: None)
+    cap_video = (lambda est: cap(est) + extra) if use_scope else (lambda est: None)
     env = env or probe.melt_env()
     cache_dir.mkdir(parents=True, exist_ok=True)
     progress = Progress(output, frames)
@@ -700,8 +709,9 @@ def render(
                     returncode, stderr = _run_melt_with_progress(
                         _melt_command(
                             melt,
-                            [str(seg_xml), "-consumer", f"avformat:{rendered_part}", *_ENCODE, f"in={seg.first}", f"out={seg.last}"],
-                            cap(seg.est_mb),
+                            [str(seg_xml), "-consumer", f"avformat:{rendered_part}", *_ENCODE, f"in={seg.first}", f"out={seg.last}",
+                             *thread_args(threads)],
+                            cap_video(seg.est_mb),
                         ),
                         env,
                         lambda frame: progress.update(done_before + max(0, min(frame - seg.first, seg.frames)), n, len(segments)),

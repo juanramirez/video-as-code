@@ -22,7 +22,7 @@ from . import durable
 from . import (
     autoprune, doctor, fetch, fetch_resolve, gallery, gltransitions, gphotos, inkflip,
     i18n, lumas, mltdata, osp, parts, probe, provenance, proxies, reverse, sources_lock,
-    splitrender, timecode, trackpack, upscale, videorepo, watch, xmlgen,
+    splitrender, threads, timecode, trackpack, upscale, videorepo, watch, xmlgen,
 )
 from .errors import KdenliveAsCodeError
 from .i18n import msg
@@ -441,6 +441,13 @@ def _stretch(args: argparse.Namespace, resolved) -> Optional[tuple[int, int, str
     return first, last, f"{timecode.clock_name(start_s)}-{timecode.clock_name(end_s)}"
 
 
+def _threads(value: str) -> int:
+    try:
+        return threads.parse(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(msg("cli.threads_invalid", value=value)) from None
+
+
 def cmd_render(args: argparse.Namespace) -> int:
     yaml_path = Path(args.project)
     output = _output(yaml_path, args, ".mp4")
@@ -491,6 +498,11 @@ def cmd_render(args: argparse.Namespace) -> int:
         except OSError as exc:
             print(msg("cli.write_failed", path=kdenlive_path, exc=exc), file=sys.stderr)
             return 1
+        count = args.threads
+        if count is None:  # (auto: several only if all of it is checked)
+            count, unchecked = threads.auto(ET.parse(kdenlive_path).getroot(), resolved)
+            if unchecked:
+                print(msg("cli.threads_one", what=unchecked), file=sys.stderr)
         if args.split:
             try:
                 splitrender.render(
@@ -503,6 +515,7 @@ def cmd_render(args: argparse.Namespace) -> int:
                     report=lambda text: print(text, file=sys.stderr),
                     env=env,
                     stretch=stretch,
+                    threads=count,
                 )
             except (KdenliveAsCodeError, OSError) as exc:
                 print(str(exc), file=sys.stderr)
@@ -521,7 +534,8 @@ def cmd_render(args: argparse.Namespace) -> int:
             ET.ElementTree(splitrender.trim(root, *stretch)).write(source, encoding="utf-8", xml_declaration=True)
             limits = [f"in={stretch[0]}", f"out={stretch[1]}"]
         result = subprocess.run(
-            [melt, str(source), "-consumer", f"avformat:{durable.unfinished(output)}", *limits],
+            [melt, str(source), "-consumer", f"avformat:{durable.unfinished(output)}", *limits,
+             *threads.melt_args(count)],
             capture_output=True,
             text=True,
             env=env,
@@ -1304,6 +1318,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_render.add_argument("--fetch", action="store_true", help=msg("cli.help.fetch_first"))
     p_render.add_argument("--split", action="store_true", help=msg("cli.help.render_split"))
     p_render.add_argument("--max-mem", type=int, metavar="MB", help=msg("cli.help.render_max_mem"))
+    p_render.add_argument("--threads", type=_threads, default=None, metavar="N", help=msg("cli.help.render_threads"))
     p_render.add_argument("--proxy", metavar="WxH", help=msg("cli.help.proxy"))
     p_render.add_argument("--part", metavar="PATH", help=msg("cli.help.part"))
     p_render.add_argument("--no-prune", action="store_true", help=msg("cli.help.no_prune"))
