@@ -128,7 +128,7 @@ scale (doctor says so).</p>
 <code>reconstruct.py</code> is imported lazily, so skipping this extra doesn't affect
 anything else.</p>
 <h2 id="usage">Usage</h2>
-<pre><code class="language-bash">video-as-code render project.yaml [-o output.mp4] [--split] [--part P]  # render straight to video via melt
+<pre><code class="language-bash">video-as-code render project.yaml [-o output.mp4] [--split] [--part P] [--threads N]  # render straight to video via melt
 video-as-code render project.yaml --from 1:20 --to 1:35  # just that stretch, to project_1m20s-1m35s.mp4
 video-as-code watch project.yaml [--proxy WxH]          # a preview again on every save, played from what changed
 video-as-code validate project.yaml                     # validate without rendering
@@ -158,6 +158,20 @@ yourself, minus the intermediate <code>.kdenlive</code> file (built to a temp
 directory and discarded); <code>-o</code>'s folder is created if it doesn't exist. <code>VIDEO_AS_CODE_MELT</code> points at another <code>melt</code>
 - e.g. an MLT built from source, newer than the distribution's (set
 <code>MLT_REPOSITORY</code> for its plugins, as melt itself expects).</p>
+<p><code>render</code> can have melt process several frames at once (<code>--threads</code>,
+default <code>auto</code>). With filters or transitions of its own to run
+(<code>fx</code>, <code>gl</code>, <code>ink_flip</code>, speed ramps) a render takes up to
+half as long that way; past 4 threads nothing more was gained where it was
+measured (8 cores). Not every filter gives the same picture with several,
+though: ffmpeg's and frei0r's that look at the frame before (deinterlacers,
+among others) come out different, and a few fail. So <code>auto</code> takes the
+cores available, up to 4, only when everything in the render has been
+checked, by rendering it repeatedly, to give the same frames; with a <code>melt:</code>
+filter or <code>melt/</code> transition, <code>stabilize</code>, <code>freeze_at</code>, <code>film_dust</code>,
+<code>film_grain</code>, <code>film_scratches</code>, <code>old_film</code>, <code>flip</code>, <code>glitch</code> or <code>delaygrab</code>
+it takes one, and says why. <code>--threads 4</code> asks for them anyway.
+Each thread after the first takes up to ~250 MB more: with memory short,
+<code>--threads 1</code>.</p>
 <p><code>render --split</code> is for machines without the RAM to render the whole
 project in one melt run (melt loads every clip up front and keeps every
 decoded photo until it exits). The picture is rendered in segments, each
@@ -1051,7 +1065,7 @@ own licenses, run as they are, not bundled: melt/MLT (LGPL), kdenlive
 realesrgan-ncnn-vulkan (MIT; its models BSD-3-Clause), which <code>fetch</code>
 offers to download from its own releases.</p>
 </main>
-<footer>video-as-code · <a href="https://github.com/juanramirez/video-as-code">GitHub</a> · <a href="https://github.com/juanramirez/video-as-code/blob/HEAD/LICENSE">MIT License</a><br>Built with video-as-code docs --public on 2026-12-31, with melt 7.36.1: the gallery&#x27;s previews are real renders, over generated pictures.</footer>
+<footer>video-as-code · <a href="https://github.com/juanramirez/video-as-code">GitHub</a> · <a href="https://github.com/juanramirez/video-as-code/blob/HEAD/LICENSE">MIT License</a><br>Built with video-as-code docs --public on 2027-01-01, with melt 7.36.1: the gallery&#x27;s previews are real renders, over generated pictures.</footer>
 <script>
 // a link here to a row opens nothing more, but shows it: scrolled to, below the bar
 if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView({block: "center"}); }
