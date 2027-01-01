@@ -3,6 +3,8 @@ built from cached renders - against stand-ins (conftest.py's
 openshot_transitions, a small catalog) so it stays quick."""
 from __future__ import annotations
 
+import subprocess
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -308,7 +310,23 @@ def test_openshot_effects_a_card_each(monkeypatch):
 
 def test_public_samples_without_the_photos():
     recipes = " ".join(" ".join(args) for args in gallery._recipes(photos=False).values())
-    assert "/usr/share/backgrounds" not in recipes and "mandelbrot" in recipes
+    assert "/usr/share/backgrounds" not in recipes and "mandelbrot" not in recipes
+
+
+def test_public_samples_are_the_packages_own_drawings():
+    recipes = {name: " ".join(args) for name, args in gallery._recipes(photos=False).items()}
+    for name, drawing in (("a.png", "sunset"), ("b.png", "city"), ("portrait.png", "city"), ("video.mp4", "forest")):
+        assert f"gallery_data/{drawing}.jpg" in recipes[name]
+    assert all((gallery.DRAWINGS_DIR / f"{d}.jpg").is_file() for d in ("sunset", "city", "forest"))
+
+
+def test_the_public_video_moves_across_its_drawing(tmp_path: Path):
+    video = gallery._make_samples(tmp_path, photos=False)["video"]
+    first, last = (
+        subprocess.run(["ffmpeg", "-v", "error", "-ss", at, "-i", str(video), "-frames:v", "1", "-f", "rawvideo",
+                        "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
+        for at in ("0", "9.5"))
+    assert first and first != last
 
 
 def test_a_render_that_hangs_is_killed_with_what_it_started(tmp_path: Path):

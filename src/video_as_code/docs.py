@@ -17,7 +17,7 @@ README stays as it is: GitHub's front page, rendered here too.
 
 `video-as-code docs --public <folder>` makes a copy to publish (GitHub
 Pages, say): built apart (~/.cache/video-as-code/public/), its gallery
-over generated pictures rather than the wallpapers' photos, without
+over drawings of its own rather than the wallpapers' photos, without
 OpenShot's wipe shapes (GPL) or the user's own LUTs, and only the pages
 and the previews they show copied to the folder - with an index.html
 that goes to the docs and a .nojekyll, for Pages to serve it as it is.

@@ -49,6 +49,7 @@ video_as_code = [
     "project.schema.json",
     "lumas_data/*.pgm",
     "fx_data/*.yaml",
+    "gallery_data/*.jpg",
     "gltransitions_data/*.c",
     "gltransitions_data/*.json",
     "gltransitions_data/LICENSE",

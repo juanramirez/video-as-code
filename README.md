@@ -940,7 +940,7 @@ and only the previews it shows, an `index.html` that goes to the docs
 and a `.nojekyll` (for Pages to serve the files as they are). It's
 built apart, in `~/.cache/video-as-code/public/` - its first run renders
 the whole gallery again - and made to be shared: the previews play over
-generated pictures, not the wallpapers' photos (each under its own
+drawings of its own, not the wallpapers' photos (each under its own
 licence); OpenShot's 412 wipe shapes (GPL-3.0) and your own LUTs are
 left out; `--with` isn't allowed. Each page says when and with which
 melt it was built. The folder must be new, empty (but for a `.git` or a `CNAME`) or one `--public`

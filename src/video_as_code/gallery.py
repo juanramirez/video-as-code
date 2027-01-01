@@ -677,7 +677,9 @@ def _ffmpeg(args: list[str]) -> None:
 # Photos the previews play over, when the system has them: Ubuntu's own
 # wallpapers (ubuntu-wallpapers), read where they're installed, never
 # checked in - a bluebell wood and a red maple leaf for the two stills,
-# a pan across an aurora for the video. Otherwise, generated pictures.
+# a pan across an aurora for the video. Otherwise, and on a page to
+# publish, the package's own drawings (the ones of the example ink-flip).
+DRAWINGS_DIR = Path(__file__).parent / "gallery_data"
 BACKGROUNDS_DIR = Path("/usr/share/backgrounds")
 _PHOTOS = {"a": "mendhak-Bluebells_Suspended_In_Time.jpg", "b": "mendhak-Red_Acer.jpg", "video": "mizuno-as-Big_Dipper.jpg"}
 _SAMPLE_SIZE = (960, 540)  # bigger than the previews: a zoom or a crop stays sharp
@@ -688,9 +690,19 @@ def _photos() -> Optional[dict[str, Path]]:
     return found if all(path.is_file() for path in found.values()) else None
 
 
+def _pan(picture: str, w: int, h: int) -> list[str]:
+    """ffmpeg arguments for 10 s moving left to right across `picture`."""
+    return [
+        "-loop", "1", "-framerate", "25", "-i", picture, "-t", "10",
+        "-vf", f"scale={w * 5 // 3}:{h * 5 // 3}:force_original_aspect_ratio=increase,crop={w * 5 // 3}:{h * 5 // 3},"
+               f"crop={w}:{h}:x='(iw-ow)*t/10':y='(ih-oh)/2'",
+        "-pix_fmt", "yuv420p",
+    ]
+
+
 def _recipes(photos: bool = True) -> dict[str, list[str]]:
     """file name -> ffmpeg arguments that make it - over the photos, if
-    there and `photos`, else generated pictures."""
+    there and `photos`, else the package's drawings."""
     w, h = _SAMPLE_SIZE
     s = f"{w}x{h}"
     fill = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"
@@ -711,11 +723,12 @@ def _recipes(photos: bool = True) -> dict[str, list[str]]:
     ]
     photos = _photos() if photos else None
     if photos is None:
+        sunset, city, forest = (str(DRAWINGS_DIR / f"{name}.jpg") for name in ("sunset", "city", "forest"))
         return {
-            "a.png": ["-f", "lavfi", "-i", f"mandelbrot=s={s}:start_scale=1.2", "-frames:v", "1"],
-            "b.png": ["-f", "lavfi", "-i", f"gradients=s={s}:c0=0x1f6f8b:c1=0xf2c14e:c2=0xd1495b:nb_colors=3:seed=7", "-frames:v", "1"],
-            "portrait.png": ["-f", "lavfi", "-i", "mandelbrot=s=360x600:start_scale=0.9", "-frames:v", "1"],
-            "video.mp4": ["-f", "lavfi", "-i", f"mandelbrot=s={s}:rate=25", "-t", "10", "-pix_fmt", "yuv420p"],
+            "a.png": ["-i", sunset, "-frames:v", "1", "-vf", fill],
+            "b.png": ["-i", city, "-frames:v", "1", "-vf", fill],
+            "portrait.png": ["-i", city, "-frames:v", "1", "-vf", "scale=-2:600,crop=360:600"],
+            "video.mp4": _pan(forest, w, h),  # a slow walk past the trees
             "shaky.mp4": [
                 "-f", "lavfi", "-i", "testsrc2=s=1100x620:rate=25", "-t", "4",
                 "-vf", f"crop={w}:{h}:x='70+60*sin(t*9)':y='40+35*sin(t*13)'", "-pix_fmt", "yuv420p",
@@ -732,12 +745,7 @@ def _recipes(photos: bool = True) -> dict[str, list[str]]:
         "a.png": ["-i", str(photos["a"]), "-frames:v", "1", "-vf", fill],
         "b.png": ["-i", str(photos["b"]), "-frames:v", "1", "-vf", fill],
         "portrait.png": ["-i", str(photos["b"]), "-frames:v", "1", "-vf", "scale=-2:640,crop=400:640"],
-        "video.mp4": [  # a slow pan across the aurora, left to right
-            "-loop", "1", "-framerate", "25", "-i", str(photos["video"]), "-t", "10",
-            "-vf", f"scale={w * 5 // 3}:{h * 5 // 3}:force_original_aspect_ratio=increase,crop={w * 5 // 3}:{h * 5 // 3},"
-                   f"crop={w}:{h}:x='(iw-ow)*t/10':y='(ih-oh)/2'",
-            "-pix_fmt", "yuv420p",
-        ],
+        "video.mp4": _pan(str(photos["video"]), w, h),  # a slow pan across the aurora
         "shaky.mp4": [  # the wood, shaken - for stabilize
             "-loop", "1", "-framerate", "25", "-i", str(photos["a"]), "-t", "4",
             "-vf", f"scale=1100:620:force_original_aspect_ratio=increase,crop=1100:620,"
@@ -970,7 +978,7 @@ def build(
     their URLs, each card linking to its key's; `docs_home`, the docs'
     first page, linked at the top - and which card each key's link goes
     to is written to DOC_CARDS next to the page. `public`: a page to
-    publish (docs.py --public) - over generated pictures, not the
+    publish (docs.py --public) - over the package's drawings, not the
     wallpapers' photos; without OpenShot's wipe shapes (GPL) nor the
     user's own LUTs. `footer`: HTML for the page's foot (the docs' line
     on the code and its license); `site_nav`: the docs' bar, for the
