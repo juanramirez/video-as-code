@@ -897,6 +897,13 @@ def _preview_key(entry: Entry, samples: dict[str, Path], base: str) -> str:
 
 
 _RENDER_TIMEOUT_S = 180  # (a filter of melt's may hang on a still)
+# the ones that don't hang, only take long: 3 to 6 minutes a preview
+_SLOW = {"avfilter.nlmeans", "avfilter.owdenoise"}
+_SLOW_TIMEOUT_S = 900
+
+
+def _render_timeout(entry: Entry) -> int:
+    return _SLOW_TIMEOUT_S if entry.name in _SLOW else _RENDER_TIMEOUT_S
 
 
 def _run(cmd: list[str], cwd: Path, timeout: float) -> subprocess.CompletedProcess:
@@ -935,11 +942,11 @@ def _render(entry: Entry, samples: dict[str, Path], work: Path, output: Path) ->
             [sys.executable, "-m", "video_as_code.cli", "render", str(yaml_path), "-o", str(partial), "--no-prune",
              "--threads", "1"],  # (several previews are rendered at once already)
             folder,  # (some write files where they run: vidstab its .trf)
-            _RENDER_TIMEOUT_S,
+            _render_timeout(entry),
         )
     except subprocess.TimeoutExpired:
         partial.unlink(missing_ok=True)
-        return msg("gallery.timed_out", seconds=_RENDER_TIMEOUT_S)
+        return msg("gallery.timed_out", seconds=_render_timeout(entry))
     if result.returncode != 0 or not partial.exists():
         partial.unlink(missing_ok=True)
         return (result.stderr or result.stdout).strip() or "melt failed"
@@ -1074,7 +1081,7 @@ def build(
                 variant = _with_values(entry, values)
                 v_out = output(variant)
                 error = None if v_out.exists() else _render(variant, samples, work, v_out)
-                if error == msg("gallery.timed_out", seconds=_RENDER_TIMEOUT_S):
+                if error == msg("gallery.timed_out", seconds=_render_timeout(entry)):
                     break  # (one that hangs would hang with every value: not three times)
                 if error:
                     continue

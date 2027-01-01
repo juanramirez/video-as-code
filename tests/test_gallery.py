@@ -401,3 +401,19 @@ def test_a_card_per_ink_flip_movement(monkeypatch):
     assert all(c.section == "gl" and "transition_duration: 2" in c.project for c in cards)
     monkeypatch.setattr(gallery.gltransitions, "installed", lambda *a: False)
     assert gallery.ink_flip_entries() == ()
+
+
+@pytest.mark.parametrize("name, seconds", [("avfilter.nlmeans", 900), ("avfilter.owdenoise", 900), ("avfilter.hue", 180)])
+def test_the_two_very_slow_filters_get_longer(tmp_path: Path, monkeypatch, name, seconds):
+    """nlmeans and owdenoise take 3 to 6 minutes a preview; the rest are
+    given up on at 3 (some of melt's hang)."""
+    limits = []
+
+    def run(cmd, cwd, timeout):
+        limits.append(timeout)
+        raise subprocess.TimeoutExpired(cmd, timeout)
+
+    monkeypatch.setattr(gallery, "_run", run)
+    entry = replace(gallery._clip("crop", "crop: {left: 2}"), name=name)
+    error = gallery._render(entry, {}, tmp_path, tmp_path / "out.mp4")
+    assert limits == [seconds] and str(seconds) in error
