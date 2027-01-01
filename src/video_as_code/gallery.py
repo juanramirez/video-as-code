@@ -805,6 +805,16 @@ def _teal_orange(path: Path, size: int = 17) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _recipe_key(args: list[str]) -> str:
+    """What names the sample `args` make: a drawing of the package's by
+    its name and content, not by where this copy of the package is."""
+    told = [
+        f"{Path(a).name}:{hashlib.sha256(Path(a).read_bytes()).hexdigest()}" if Path(a).parent == DRAWINGS_DIR else a
+        for a in args
+    ]
+    return hashlib.sha256(repr(told).encode()).hexdigest()[:10]
+
+
 def _make_samples(folder: Path, photos: bool = True) -> dict[str, Path]:
     """The pictures and videos the previews play over, made once: each
     named by its recipe, so a different one (the photos installed or
@@ -813,7 +823,7 @@ def _make_samples(folder: Path, photos: bool = True) -> dict[str, Path]:
     paths = {}
     for name, args in _recipes(photos).items():
         stem, ext = name.rsplit(".", 1)
-        path = folder / f"{stem}-{hashlib.sha256(repr(args).encode()).hexdigest()[:10]}.{ext}"
+        path = folder / f"{stem}-{_recipe_key(args)}.{ext}"
         if not path.exists():
             partial = path.with_name(f"{path.stem}.partial.{ext}")
             _ffmpeg([*args, str(partial)])

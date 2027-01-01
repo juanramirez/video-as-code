@@ -3,6 +3,7 @@ built from cached renders - against stand-ins (conftest.py's
 openshot_transitions, a small catalog) so it stays quick."""
 from __future__ import annotations
 
+import shutil
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -417,3 +418,21 @@ def test_the_two_very_slow_filters_get_longer(tmp_path: Path, monkeypatch, name,
     entry = replace(gallery._clip("crop", "crop: {left: 2}"), name=name)
     error = gallery._render(entry, {}, tmp_path, tmp_path / "out.mp4")
     assert limits == [seconds] and str(seconds) in error
+
+
+def _public_sample_names(folder: Path) -> set[str]:
+    return {p.name for key, p in gallery._make_samples(folder, photos=False).items() if key in ("a", "b", "portrait", "video")}
+
+
+def test_public_samples_are_named_by_their_drawings_not_where_they_are(tmp_path: Path, monkeypatch):
+    """Another checkout of the package reuses the previews cached; a
+    drawing changed makes its samples again."""
+    names = _public_sample_names(tmp_path / "one")
+    moved = tmp_path / "moved"
+    shutil.copytree(gallery.DRAWINGS_DIR, moved)
+    monkeypatch.setattr(gallery, "DRAWINGS_DIR", moved)
+    assert _public_sample_names(tmp_path / "two") == names
+
+    shutil.copy(moved / "forest.jpg", moved / "sunset.jpg")
+    changed = _public_sample_names(tmp_path / "three")
+    assert {n.split("-")[0] for n in names - changed} == {"a"}
